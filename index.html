@@ -19,6 +19,11 @@
         <div class="header-tools">
             <button class="settings-button" id="settingsOpen" type="button" aria-label="화면 설정">⚙</button>
             <button class="profile-button" id="profileButton" type="button" aria-label="프로필"><span aria-hidden="true"></span></button>
+            <section class="user-menu" id="userMenu" aria-label="사용자 메뉴" hidden>
+                <div class="user-summary"><span class="user-avatar" id="userInitial" aria-hidden="true">A</span><div><strong id="userName">ALABWA 사용자</strong><small id="userEmail"></small></div></div>
+                <button id="accountSettingsOpen" type="button">개인 설정</button>
+                <button id="logoutButton" type="button">로그아웃</button>
+            </section>
         </div>
     </header>
 
@@ -79,6 +84,18 @@
                 <button type="submit" id="authSubmit">로그인</button>
             </form>
             <button class="auth-toggle" id="authToggle" type="button">회원가입</button>
+        </section>
+    </div>
+    <div class="login-overlay" id="accountModal" aria-hidden="true">
+        <section class="login-modal account-modal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+            <button id="accountClose" type="button" class="close-button" aria-label="개인 설정 창 닫기">×</button>
+            <h2 id="accountTitle">개인 설정</h2><p>커뮤니티에 표시될 이름을 관리할 수 있습니다.</p>
+            <form id="accountForm">
+                <label>이름<input id="accountDisplayName" autocomplete="name" maxlength="30" required></label>
+                <label>이메일<input id="accountEmail" type="email" disabled></label>
+                <p class="auth-message" id="accountMessage" aria-live="polite"></p>
+                <button type="submit">저장하기</button>
+            </form>
         </section>
     </div>
     <script type="module" src="script/script.js"></script>
