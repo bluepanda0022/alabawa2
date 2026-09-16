@@ -28,6 +28,12 @@ service cloud.firestore {
       allow update, delete: if request.auth != null
                             && resource.data.authorId == request.auth.uid;
     }
+
+    match /users/{userId} {
+      allow get: if request.auth != null && request.auth.uid == userId;
+      allow create, update, delete: if request.auth != null
+                                    && request.auth.uid == userId;
+    }
   }
 }
 ```

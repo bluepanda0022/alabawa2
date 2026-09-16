@@ -1,0 +1,7 @@
+{
+  "name": "alabwa",
+  "private": true,
+  "scripts": {
+    "dev": "node dev-server.mjs"
+  }
+}

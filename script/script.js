@@ -1,5 +1,6 @@
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { auth, configured } from "./firebase.js";
+import { createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { auth, configured, db } from "./firebase.js";
 
 const modal = document.getElementById("loginModal");
 const settingsModal = document.getElementById("settingsModal");
@@ -9,15 +10,16 @@ const userMenu = document.getElementById("userMenu");
 const message = document.getElementById("authMessage");
 let signup = false;
 let currentUser = null;
+let profileBio = "";
 
 function toggleModal(target, opened) { if (target) { target.classList.toggle("show", opened); target.setAttribute("aria-hidden", String(!opened)); } }
 function open(opened) { toggleModal(modal, opened); }
-function openSettings(opened) { toggleModal(settingsModal, opened); }
 function openAccount(opened) { toggleModal(accountModal, opened); }
 function openUserMenu(opened) { if (userMenu) userMenu.hidden = !opened; }
 function notice(text, success = false) { if (message) { message.textContent = text; message.classList.toggle("success", success); } }
 function setMode() {
   document.querySelectorAll(".signup-only").forEach((item) => item.classList.toggle("visible", signup));
+  document.querySelectorAll(".signup-only input[type=checkbox]").forEach((input) => { input.required = signup; });
   document.getElementById("loginTitle").textContent = signup ? "회원가입" : "로그인";
   document.getElementById("authSubmit").textContent = signup ? "회원가입" : "로그인";
   document.getElementById("authToggle").textContent = signup ? "로그인으로 돌아가기" : "회원가입";
@@ -30,6 +32,8 @@ function renderUser(user) {
     profileButton.classList.remove("signed-in");
     profileButton.innerHTML = '<span aria-hidden="true"></span>';
     profileButton.setAttribute("aria-label", "로그인");
+    document.getElementById("portalGuest")?.removeAttribute("hidden");
+    document.getElementById("portalMember")?.setAttribute("hidden", "");
     return;
   }
   const name = user.displayName || "사용자";
@@ -40,38 +44,65 @@ function renderUser(user) {
   document.getElementById("userInitial").textContent = initial;
   document.getElementById("userName").textContent = name;
   document.getElementById("userEmail").textContent = user.email || "";
+  document.getElementById("portalGuest")?.setAttribute("hidden", "");
+  document.getElementById("portalMember")?.removeAttribute("hidden");
+  document.getElementById("portalUserInitial")?.textContent = initial;
+  document.getElementById("portalUserName")?.textContent = name;
+  document.getElementById("portalUserEmail")?.textContent = user.email || "";
+  document.getElementById("portalUserBio")?.textContent = profileBio || "자기소개를 작성해보세요.";
 }
 
-profileButton?.addEventListener("click", () => {
-  if (currentUser) return openUserMenu(userMenu.hidden);
-  signup = false; setMode(); open(true);
-});
-document.getElementById("loginClose")?.addEventListener("click", () => open(false));
-document.getElementById("authToggle")?.addEventListener("click", () => { signup = !signup; setMode(); });
-document.getElementById("searchButton")?.addEventListener("click", () => document.getElementById("searchInput")?.focus());
-document.getElementById("settingsOpen")?.addEventListener("click", () => openSettings(true));
-document.getElementById("settingsClose")?.addEventListener("click", () => openSettings(false));
-document.getElementById("accountClose")?.addEventListener("click", () => openAccount(false));
-document.getElementById("accountSettingsOpen")?.addEventListener("click", () => {
+async function loadProfile(user) {
+  profileBio = "";
+  if (!user || !db) return;
+  try {
+    const snapshot = await getDoc(doc(db, "users", user.uid));
+    profileBio = snapshot.exists() ? (snapshot.data().bio || "") : "";
+  } catch { profileBio = ""; }
+  if (auth.currentUser?.uid === user.uid) renderUser(user);
+}
+
+function openAccountSettings() {
   if (!currentUser) return;
   document.getElementById("accountDisplayName").value = currentUser.displayName || "";
   document.getElementById("accountEmail").value = currentUser.email || "";
+  document.getElementById("accountBio").value = profileBio;
+  document.getElementById("accountUi").value = document.body.dataset.ui || "classic";
   document.getElementById("accountMessage").textContent = "";
+  document.getElementById("withdrawPanel").hidden = true;
   openUserMenu(false); openAccount(true);
+}
+
+function handleProfileButton() {
+  if (currentUser) return openUserMenu(userMenu.hidden);
+  signup = false; setMode(); open(true);
+}
+if (profileButton) profileButton.onclick = handleProfileButton;
+document.getElementById("loginClose")?.addEventListener("click", () => open(false));
+document.getElementById("authToggle")?.addEventListener("click", () => { signup = !signup; setMode(); });
+document.getElementById("searchButton")?.addEventListener("click", () => document.getElementById("searchInput")?.focus());
+document.getElementById("accountClose")?.addEventListener("click", () => openAccount(false));
+document.getElementById("accountSettingsOpen")?.addEventListener("click", () => {
+  openAccountSettings();
 });
 document.getElementById("logoutButton")?.addEventListener("click", async () => { if (auth) await signOut(auth); openUserMenu(false); });
+document.getElementById("portalLoginButton")?.addEventListener("click", () => { signup = false; setMode(); open(true); });
+document.getElementById("portalAccountButton")?.addEventListener("click", openAccountSettings);
+document.getElementById("portalLogoutButton")?.addEventListener("click", async () => { if (auth) await signOut(auth); });
 
 const savedUi = localStorage.getItem("alabwa-ui");
 if (savedUi === "classic" || savedUi === "portal") document.body.dataset.ui = savedUi;
-function updateUiChoices() { document.querySelectorAll("[data-ui-choice]").forEach((choice) => { const selected = choice.dataset.uiChoice === document.body.dataset.ui; choice.classList.toggle("selected", selected); choice.setAttribute("aria-checked", String(selected)); }); }
-document.querySelectorAll("[data-ui-choice]").forEach((choice) => choice.addEventListener("click", () => { document.body.dataset.ui = choice.dataset.uiChoice; localStorage.setItem("alabwa-ui", choice.dataset.uiChoice); updateUiChoices(); }));
 
 [modal, settingsModal, accountModal].filter(Boolean).forEach((overlay) => overlay.addEventListener("click", (event) => { if (event.target === overlay) toggleModal(overlay, false); }));
 document.addEventListener("click", (event) => { if (userMenu && !userMenu.hidden && !event.target.closest(".header-tools")) openUserMenu(false); });
-document.addEventListener("keydown", (event) => { if (event.key === "Escape") { open(false); openSettings(false); openAccount(false); openUserMenu(false); } });
-if (location.hash === "#settings") openSettings(true);
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") { open(false); openAccount(false); openUserMenu(false); } });
 if (location.hash === "#login") open(true);
-updateUiChoices();
+if (location.hash === "#profile") {
+  setTimeout(() => {
+    if (currentUser) openUserMenu(true);
+    else { signup = false; setMode(); open(true); }
+  }, 500);
+}
 
 document.getElementById("loginForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -83,6 +114,7 @@ document.getElementById("loginForm")?.addEventListener("submit", async (event) =
       const name = document.getElementById("displayName").value.trim();
       if (!name) return notice("이름을 입력해주세요.");
       if (password !== document.getElementById("passwordConfirm").value) return notice("비밀번호가 일치하지 않습니다.");
+      if (!document.getElementById("termsConsent").checked || !document.getElementById("privacyConsent").checked) return notice("이용약관과 개인정보 수집·이용에 동의해주세요.");
       const result = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(result.user, { displayName: name });
       renderUser(auth.currentUser);
@@ -100,13 +132,49 @@ document.getElementById("accountForm")?.addEventListener("submit", async (event)
   event.preventDefault();
   if (!currentUser) return;
   const name = document.getElementById("accountDisplayName").value.trim();
+  const bio = document.getElementById("accountBio").value.trim();
   const accountMessage = document.getElementById("accountMessage");
   if (!name) { accountMessage.textContent = "이름을 입력해주세요."; return; }
   try {
     await updateProfile(currentUser, { displayName: name });
+    await setDoc(doc(db, "users", currentUser.uid), { bio, updatedAt: serverTimestamp() }, { merge: true });
+    profileBio = bio;
+    const selectedUi = document.getElementById("accountUi").value;
+    document.body.dataset.ui = selectedUi;
+    localStorage.setItem("alabwa-ui", selectedUi);
     renderUser(auth.currentUser);
     accountMessage.textContent = "저장했습니다."; accountMessage.classList.add("success");
   } catch { accountMessage.textContent = "저장 중 오류가 발생했습니다."; accountMessage.classList.remove("success"); }
 });
 
-if (auth) onAuthStateChanged(auth, (user) => { renderUser(user); if (location.hash === "#profile") user ? openUserMenu(true) : open(true); });
+document.getElementById("withdrawOpen")?.addEventListener("click", () => {
+  document.getElementById("withdrawPanel").hidden = false;
+  document.getElementById("withdrawPassword").focus();
+});
+
+async function removeOwnDocuments(name, userId) {
+  const snapshot = await getDocs(query(collection(db, name), where("authorId", "==", userId)));
+  await Promise.all(snapshot.docs.map((item) => deleteDoc(item.ref)));
+}
+
+document.getElementById("withdrawConfirm")?.addEventListener("click", async () => {
+  const withdrawMessage = document.getElementById("withdrawMessage");
+  const password = document.getElementById("withdrawPassword").value;
+  if (!currentUser || !password) { withdrawMessage.textContent = "현재 비밀번호를 입력해주세요."; return; }
+  if (!confirm("계정과 본인의 게시글·댓글을 삭제합니다. 계속할까요?")) return;
+  try {
+    withdrawMessage.textContent = "본인 작성물을 삭제하고 있습니다.";
+    const credential = EmailAuthProvider.credential(currentUser.email, password);
+    await reauthenticateWithCredential(currentUser, credential);
+    await Promise.all([removeOwnDocuments("posts", currentUser.uid), removeOwnDocuments("comments", currentUser.uid)]);
+    if (db) await deleteDoc(doc(db, "users", currentUser.uid));
+    await deleteUser(currentUser);
+    openAccount(false);
+    alert("회원 탈퇴가 완료되었습니다.");
+  } catch (error) {
+    const errors = { "auth/invalid-credential": "비밀번호가 올바르지 않습니다.", "auth/wrong-password": "비밀번호가 올바르지 않습니다." };
+    withdrawMessage.textContent = errors[error.code] || "회원 탈퇴 처리 중 오류가 발생했습니다.";
+  }
+});
+
+if (auth) onAuthStateChanged(auth, (user) => { renderUser(user); loadProfile(user); if (location.hash === "#profile" && user) openUserMenu(true); });

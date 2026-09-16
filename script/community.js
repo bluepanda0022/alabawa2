@@ -1,5 +1,5 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { addDoc, collection, limit, onSnapshot, orderBy, query, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, configured, db } from "./firebase.js";
 
 const categories = { free: "자유", question: "질문", info: "정보" };
@@ -61,6 +61,18 @@ function renderComments(comments) {
     const body = document.createElement("p");
     body.textContent = comment.body;
     item.append(author, created, body);
+    if (currentUser?.uid === comment.authorId) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "comment-delete";
+      remove.textContent = "삭제";
+      remove.addEventListener("click", async () => {
+        if (!confirm("이 댓글을 삭제할까요?")) return;
+        try { await deleteDoc(doc(db, "comments", comment.id)); }
+        catch { setCommentMessage("댓글 삭제 중 오류가 발생했습니다."); }
+      });
+      item.append(remove);
+    }
     return item;
   }));
 }
@@ -71,6 +83,7 @@ function openDetail(post) {
   document.getElementById("detailTitle").textContent = post.title;
   document.getElementById("detailMeta").textContent = `${displayName(post)} · ${formatDate(post.createdAt)}`;
   document.getElementById("detailBody").textContent = post.body;
+  document.getElementById("deletePostButton").hidden = currentUser?.uid !== post.authorId;
   setCommentMessage("");
   detailModal.classList.add("show");
   detailModal.setAttribute("aria-hidden", "false");
@@ -140,6 +153,14 @@ document.getElementById("postModalClose").addEventListener("click", () => toggle
 postModal.addEventListener("click", (event) => { if (event.target === postModal) togglePostModal(false); });
 document.getElementById("detailModalClose").addEventListener("click", closeDetail);
 detailModal.addEventListener("click", (event) => { if (event.target === detailModal) closeDetail(); });
+document.getElementById("deletePostButton").addEventListener("click", async () => {
+  if (!selectedPost || currentUser?.uid !== selectedPost.authorId) return;
+  if (!confirm("게시글을 삭제할까요? 댓글은 함께 삭제되지 않습니다.")) return;
+  try {
+    await deleteDoc(doc(db, "posts", selectedPost.id));
+    closeDetail();
+  } catch { setCommentMessage("게시글 삭제 중 오류가 발생했습니다."); }
+});
 
 postForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -184,11 +205,12 @@ document.getElementById("commentForm").addEventListener("submit", async (event) 
       postId: selectedPost.id,
       authorId: currentUser.uid,
       authorName: currentUser.displayName || "학생",
-      isAnonymous: false,
+      isAnonymous: document.getElementById("commentAnonymous").checked,
       body: input.value.trim(),
       createdAt: serverTimestamp()
     });
     input.value = "";
+    document.getElementById("commentAnonymous").checked = false;
     setCommentMessage("댓글을 등록했습니다.", true);
   } catch (error) {
     setCommentMessage(error.code === "permission-denied" ? "Firestore 규칙을 확인해주세요." : "등록 중 오류가 발생했습니다.");

@@ -17,7 +17,6 @@
             <a class="nav-item" href="#">익명 채팅</a>
         </nav>
         <div class="header-tools">
-            <button class="settings-button" id="settingsOpen" type="button" aria-label="화면 설정">⚙</button>
             <button class="profile-button" id="profileButton" type="button" aria-label="프로필"><span aria-hidden="true"></span></button>
             <section class="user-menu" id="userMenu" aria-label="사용자 메뉴" hidden>
                 <div class="user-summary"><span class="user-avatar" id="userInitial" aria-hidden="true">A</span><div><strong id="userName">ALABWA 사용자</strong><small id="userEmail"></small></div></div>
@@ -37,6 +36,7 @@
 
         <section class="dashboard-container" aria-labelledby="dashboard-title">
             <h1 id="dashboard-title" class="visually-hidden">학교 및 대입 정보</h1>
+            <div class="portal-layout">
             <div class="card-section">
                 <article class="info-card school-card">
                     <div class="card-heading"><h2>학교 공지</h2></div>
@@ -54,22 +54,38 @@
                     <a href="#" class="card-link">시간표 보기</a>
                 </article>
             </div>
+            <aside class="portal-sidebar" aria-label="내 프로필 및 안내">
+            <section class="portal-profile-panel" aria-label="내 프로필">
+                <div class="portal-profile-guest" id="portalGuest">
+                    <span class="portal-panel-label">MY ALABWA</span>
+                    <strong>로그인하고 나만의<br>대입 정보를 관리하세요.</strong>
+                    <button id="portalLoginButton" type="button">로그인 / 회원가입</button>
+                </div>
+                <div class="portal-profile-member" id="portalMember" hidden>
+                    <span class="portal-panel-label">MY ALABWA</span>
+                    <div class="portal-user-head"><span class="portal-avatar" id="portalUserInitial" aria-hidden="true">A</span><div><strong id="portalUserName">사용자</strong><small id="portalUserEmail"></small></div></div>
+                    <p class="portal-bio" id="portalUserBio">자기소개를 작성해보세요.</p>
+                    <button id="portalAccountButton" type="button">개인 설정</button>
+                    <button class="portal-logout" id="portalLogoutButton" type="button">로그아웃</button>
+                </div>
+            </section>
+            <nav class="portal-guide-panel" aria-label="서비스 안내">
+                <strong>ALABWA 안내</strong>
+                <a href="tolk/community.html"><span>커뮤니티</span><small>학교 이야기를 나눠요 →</small></a>
+                <a href="terms.html"><span>이용약관</span><small>서비스 이용 기준 →</small></a>
+                <a href="privacy.html"><span>개인정보 처리방침</span><small>개인정보 처리 안내 →</small></a>
+            </nav>
+            </aside>
+            </div>
             <aside class="advertisement-slot" aria-label="관리자 광고 영역">
                 <b>ADVERTISEMENT</b><span>관리자 등록 광고 영역</span><small>정해진 규격의 광고가 이곳에 표시됩니다.</small>
             </aside>
         </section>
     </main>
-
-    <div class="settings-overlay" id="settingsModal" aria-hidden="true">
-        <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-            <div class="modal-top"><div><p>DISPLAY SETTINGS</p><h2 id="settingsTitle">화면 설정</h2></div><button id="settingsClose" type="button" aria-label="설정 닫기">×</button></div>
-            <p class="modal-description">원하는 홈 화면 스타일을 선택하세요. 선택한 설정은 저장됩니다.</p>
-            <div class="ui-options" role="radiogroup" aria-label="홈 화면 스타일">
-                <button class="ui-option" data-ui-choice="classic" type="button" role="radio" aria-checked="true"><span class="preview classic-preview"><i></i><i></i><i></i></span><strong>UI 1 · 기본형</strong><small>처음 구상한 넓고 직관적인 구성</small></button>
-                <button class="ui-option" data-ui-choice="portal" type="button" role="radio" aria-checked="false"><span class="preview portal-preview"><i></i><i></i><i></i></span><strong>UI 2 · 포털형</strong><small>정보를 밀도 있게 보는 PC 포털 구성</small></button>
-            </div>
-        </section>
-    </div>
+    <footer class="site-footer">
+        <p>© 2026 ALABWA. 학교 정보와 진학 정보를 함께 만드는 학생 프로젝트입니다.</p>
+        <nav aria-label="정책 안내"><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></nav>
+    </footer>
 
     <div class="login-overlay" id="loginModal" aria-hidden="true">
         <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -80,6 +96,8 @@
                 <label>이메일<input id="loginId" type="email" autocomplete="email" required></label>
                 <label>비밀번호<input id="loginPassword" type="password" autocomplete="current-password" required></label>
                 <label class="signup-only">비밀번호 확인<input id="passwordConfirm" type="password" autocomplete="new-password"></label>
+                <label class="signup-only consent-field"><input id="termsConsent" type="checkbox"> <a href="terms.html" target="_blank">이용약관</a>에 동의합니다.</label>
+                <label class="signup-only consent-field"><input id="privacyConsent" type="checkbox"> <a href="privacy.html" target="_blank">개인정보 수집·이용</a>에 동의합니다.</label>
                 <p class="auth-message" id="authMessage" aria-live="polite"></p>
                 <button type="submit" id="authSubmit">로그인</button>
             </form>
@@ -93,9 +111,20 @@
             <form id="accountForm">
                 <label>이름<input id="accountDisplayName" autocomplete="name" maxlength="30" required></label>
                 <label>이메일<input id="accountEmail" type="email" disabled></label>
+                <label>자기소개<textarea id="accountBio" maxlength="160" placeholder="나를 짧게 소개해주세요."></textarea></label>
+                <label>홈 화면 스타일<select id="accountUi"><option value="classic">UI 1 · 기본형</option><option value="portal">UI 2 · 포털형</option></select></label>
                 <p class="auth-message" id="accountMessage" aria-live="polite"></p>
                 <button type="submit">저장하기</button>
             </form>
+            <section class="account-danger">
+                <strong>회원 탈퇴</strong><p>계정과 본인이 작성한 게시글·댓글이 삭제되며 복구할 수 없습니다.</p>
+                <button id="withdrawOpen" type="button">회원 탈퇴하기</button>
+                <div id="withdrawPanel" hidden>
+                    <label>현재 비밀번호<input id="withdrawPassword" type="password" autocomplete="current-password" placeholder="비밀번호 재확인"></label>
+                    <button id="withdrawConfirm" type="button">탈퇴를 확정합니다</button>
+                    <p class="auth-message" id="withdrawMessage" aria-live="polite"></p>
+                </div>
+            </section>
         </section>
     </div>
     <script type="module" src="script/script.js"></script>
