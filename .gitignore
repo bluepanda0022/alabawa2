@@ -1,0 +1,9 @@
+data/*.sqlite
+data/*.sqlite-*
+.env
+node_modules/
+data/
+dateset/
+.netlify/
+.DS_Store
+.vscode/

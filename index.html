@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALABWA</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-ui="classic">
+    <header class="site-header">
+        <a class="logo" href="index.html"><img src="logo.png" alt="ALABWA"></a>
+        <nav class="navigation" aria-label="주요 메뉴">
+            <a class="nav-item active" href="index.html">대학 정보</a>
+            <a class="nav-item" href="#">학과 검색</a>
+            <a class="nav-item" href="tolk/community.html">커뮤니티</a>
+            <a class="nav-item" href="#">공지사항</a>
+            <a class="nav-item" href="#">익명 채팅</a>
+        </nav>
+        <div class="header-tools">
+            <button class="settings-button" id="settingsOpen" type="button" aria-label="화면 설정">⚙</button>
+            <button class="profile-button" id="profileButton" type="button" aria-label="프로필"><span aria-hidden="true"></span></button>
+        </div>
+    </header>
+
+    <main>
+        <section class="search-section" aria-label="대학 정보 검색">
+            <div class="search-box">
+                <input id="searchInput" type="search" autocomplete="off" placeholder="검색하세요">
+                <button id="searchButton" type="button">검색</button>
+            </div>
+        </section>
+
+        <section class="dashboard-container" aria-labelledby="dashboard-title">
+            <h1 id="dashboard-title" class="visually-hidden">학교 및 대입 정보</h1>
+            <div class="card-section">
+                <article class="info-card school-card">
+                    <div class="card-heading"><h2>학교 공지</h2></div>
+                    <div class="empty-card"><p>등록된 학교 공지가 없습니다.</p><small>새 공지는 이곳에 표시됩니다.</small></div>
+                    <a href="#" class="card-link">공지사항 보기</a>
+                </article>
+                <article class="info-card meal-card">
+                    <div class="card-heading"><h2>급식 식단</h2></div>
+                    <div class="empty-card"><p>오늘의 급식 정보가 없습니다.</p><small>식단이 등록되면 이곳에 표시됩니다.</small></div>
+                    <a href="#" class="card-link">주간 식단 보기</a>
+                </article>
+                <article class="info-card admissions-card">
+                    <div class="card-heading"><h2>시간표</h2></div>
+                    <div class="empty-card"><p>등록된 시간표가 없습니다.</p><small>시간표가 등록되면 이곳에 표시됩니다.</small></div>
+                    <a href="#" class="card-link">시간표 보기</a>
+                </article>
+            </div>
+            <aside class="advertisement-slot" aria-label="관리자 광고 영역">
+                <b>ADVERTISEMENT</b><span>관리자 등록 광고 영역</span><small>정해진 규격의 광고가 이곳에 표시됩니다.</small>
+            </aside>
+        </section>
+    </main>
+
+    <div class="settings-overlay" id="settingsModal" aria-hidden="true">
+        <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+            <div class="modal-top"><div><p>DISPLAY SETTINGS</p><h2 id="settingsTitle">화면 설정</h2></div><button id="settingsClose" type="button" aria-label="설정 닫기">×</button></div>
+            <p class="modal-description">원하는 홈 화면 스타일을 선택하세요. 선택한 설정은 저장됩니다.</p>
+            <div class="ui-options" role="radiogroup" aria-label="홈 화면 스타일">
+                <button class="ui-option" data-ui-choice="classic" type="button" role="radio" aria-checked="true"><span class="preview classic-preview"><i></i><i></i><i></i></span><strong>UI 1 · 기본형</strong><small>처음 구상한 넓고 직관적인 구성</small></button>
+                <button class="ui-option" data-ui-choice="portal" type="button" role="radio" aria-checked="false"><span class="preview portal-preview"><i></i><i></i><i></i></span><strong>UI 2 · 포털형</strong><small>정보를 밀도 있게 보는 PC 포털 구성</small></button>
+            </div>
+        </section>
+    </div>
+
+    <div class="login-overlay" id="loginModal" aria-hidden="true">
+        <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+            <button id="loginClose" type="button" class="close-button" aria-label="로그인 창 닫기">×</button>
+            <h2 id="loginTitle">로그인</h2><p id="authDescription">ALABWA에 로그인해보세요.</p>
+            <form id="loginForm">
+                <label class="signup-only">이름<input id="displayName" autocomplete="name"></label>
+                <label>이메일<input id="loginId" type="email" autocomplete="email" required></label>
+                <label>비밀번호<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+                <label class="signup-only">비밀번호 확인<input id="passwordConfirm" type="password" autocomplete="new-password"></label>
+                <p class="auth-message" id="authMessage" aria-live="polite"></p>
+                <button type="submit" id="authSubmit">로그인</button>
+            </form>
+            <button class="auth-toggle" id="authToggle" type="button">회원가입</button>
+        </section>
+    </div>
+    <script type="module" src="script/script.js"></script>
+</body>
+</html>
