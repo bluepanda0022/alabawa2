@@ -1,11 +1,8 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+import { auth, configured } from "./firebase.js";
 
 const modal = document.getElementById("loginModal");
 const settingsModal = document.getElementById("settingsModal");
-const configured = !firebaseConfig.apiKey.startsWith("PASTE_");
-const auth = configured ? getAuth(initializeApp(firebaseConfig)) : null;
 let signup = false;
 const message = document.getElementById("authMessage");
 
@@ -87,7 +84,14 @@ document.getElementById("loginForm")?.addEventListener("submit", async (event) =
       await updateProfile(result.user, { displayName: name });
       notice("회원가입이 완료되었습니다.", true);
     } else { await signInWithEmailAndPassword(auth, email, password); notice("로그인되었습니다.", true); }
-    event.target.reset(); setTimeout(() => open(false), 600);
+    event.target.reset();
+    setTimeout(() => {
+      open(false);
+      if (sessionStorage.getItem("alabwa-return") === "community") {
+        sessionStorage.removeItem("alabwa-return");
+        location.href = "tolk/community.html";
+      }
+    }, 600);
   } catch (error) {
     const errors = { "auth/email-already-in-use": "이미 가입된 이메일입니다.", "auth/invalid-credential": "이메일 또는 비밀번호가 올바르지 않습니다.", "auth/invalid-email": "올바른 이메일을 입력해주세요.", "auth/weak-password": "비밀번호는 6자 이상 입력해주세요." };
     notice(errors[error.code] || "인증 처리 중 오류가 발생했습니다.");
