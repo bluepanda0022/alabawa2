@@ -1,6 +1,8 @@
-import { createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
-import { auth, configured, db } from "./firebase.js";
+let auth = null;
+let db = null;
+let configured = false;
+let createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailAndPassword, signOut, updateProfile;
+let collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where;
 
 const modal = document.getElementById("loginModal");
 const settingsModal = document.getElementById("settingsModal");
@@ -17,6 +19,7 @@ function open(opened) { toggleModal(modal, opened); }
 function openAccount(opened) { toggleModal(accountModal, opened); }
 function openUserMenu(opened) { if (userMenu) userMenu.hidden = !opened; }
 function notice(text, success = false) { if (message) { message.textContent = text; message.classList.toggle("success", success); } }
+function setText(id, text) { const element = document.getElementById(id); if (element) element.textContent = text; }
 function setMode() {
   document.querySelectorAll(".signup-only").forEach((item) => item.classList.toggle("visible", signup));
   document.querySelectorAll(".signup-only input[type=checkbox]").forEach((input) => { input.required = signup; });
@@ -46,15 +49,15 @@ function renderUser(user) {
   document.getElementById("userEmail").textContent = user.email || "";
   document.getElementById("portalGuest")?.setAttribute("hidden", "");
   document.getElementById("portalMember")?.removeAttribute("hidden");
-  document.getElementById("portalUserInitial")?.textContent = initial;
-  document.getElementById("portalUserName")?.textContent = name;
-  document.getElementById("portalUserEmail")?.textContent = user.email || "";
-  document.getElementById("portalUserBio")?.textContent = profileBio || "자기소개를 작성해보세요.";
+  setText("portalUserInitial", initial);
+  setText("portalUserName", name);
+  setText("portalUserEmail", user.email || "");
+  setText("portalUserBio", profileBio || "자기소개를 작성해보세요.");
 }
 
 async function loadProfile(user) {
   profileBio = "";
-  if (!user || !db) return;
+  if (!user || !db || !getDoc) return;
   try {
     const snapshot = await getDoc(doc(db, "users", user.uid));
     profileBio = snapshot.exists() ? (snapshot.data().bio || "") : "";
@@ -85,10 +88,10 @@ document.getElementById("accountClose")?.addEventListener("click", () => openAcc
 document.getElementById("accountSettingsOpen")?.addEventListener("click", () => {
   openAccountSettings();
 });
-document.getElementById("logoutButton")?.addEventListener("click", async () => { if (auth) await signOut(auth); openUserMenu(false); });
+document.getElementById("logoutButton")?.addEventListener("click", async () => { if (auth && signOut) await signOut(auth); openUserMenu(false); });
 document.getElementById("portalLoginButton")?.addEventListener("click", () => { signup = false; setMode(); open(true); });
 document.getElementById("portalAccountButton")?.addEventListener("click", openAccountSettings);
-document.getElementById("portalLogoutButton")?.addEventListener("click", async () => { if (auth) await signOut(auth); });
+document.getElementById("portalLogoutButton")?.addEventListener("click", async () => { if (auth && signOut) await signOut(auth); });
 
 const savedUi = localStorage.getItem("alabwa-ui");
 if (savedUi === "classic" || savedUi === "portal") document.body.dataset.ui = savedUi;
@@ -106,7 +109,7 @@ if (location.hash === "#profile") {
 
 document.getElementById("loginForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!configured) return notice("Firebase 설정값을 먼저 입력해주세요.");
+  if (!configured || !auth || !createUserWithEmailAndPassword) return notice("Firebase 연결을 준비 중입니다. 잠시 후 다시 시도해주세요.");
   const email = document.getElementById("loginId").value.trim();
   const password = document.getElementById("loginPassword").value;
   try {
@@ -130,7 +133,7 @@ document.getElementById("loginForm")?.addEventListener("submit", async (event) =
 
 document.getElementById("accountForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!currentUser) return;
+  if (!currentUser || !db || !setDoc) return;
   const name = document.getElementById("accountDisplayName").value.trim();
   const bio = document.getElementById("accountBio").value.trim();
   const accountMessage = document.getElementById("accountMessage");
@@ -153,6 +156,7 @@ document.getElementById("withdrawOpen")?.addEventListener("click", () => {
 });
 
 async function removeOwnDocuments(name, userId) {
+  if (!db || !getDocs) return;
   const snapshot = await getDocs(query(collection(db, name), where("authorId", "==", userId)));
   await Promise.all(snapshot.docs.map((item) => deleteDoc(item.ref)));
 }
@@ -161,6 +165,7 @@ document.getElementById("withdrawConfirm")?.addEventListener("click", async () =
   const withdrawMessage = document.getElementById("withdrawMessage");
   const password = document.getElementById("withdrawPassword").value;
   if (!currentUser || !password) { withdrawMessage.textContent = "현재 비밀번호를 입력해주세요."; return; }
+  if (!db || !EmailAuthProvider) { withdrawMessage.textContent = "Firebase 연결을 준비 중입니다. 잠시 후 다시 시도해주세요."; return; }
   if (!confirm("계정과 본인의 게시글·댓글을 삭제합니다. 계속할까요?")) return;
   try {
     withdrawMessage.textContent = "본인 작성물을 삭제하고 있습니다.";
@@ -177,4 +182,20 @@ document.getElementById("withdrawConfirm")?.addEventListener("click", async () =
   }
 });
 
-if (auth) onAuthStateChanged(auth, (user) => { renderUser(user); loadProfile(user); if (location.hash === "#profile" && user) openUserMenu(true); });
+async function initializeFirebase() {
+  try {
+    const [authSdk, firestoreSdk, firebase] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js"),
+      import("./firebase.js")
+    ]);
+    ({ createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailAndPassword, signOut, updateProfile } = authSdk);
+    ({ collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } = firestoreSdk);
+    ({ auth, db, configured } = firebase);
+    if (auth) onAuthStateChanged(auth, (user) => { renderUser(user); loadProfile(user); if (location.hash === "#profile" && user) openUserMenu(true); });
+  } catch (error) {
+    console.error("Firebase 초기화 실패", error);
+  }
+}
+
+initializeFirebase();
