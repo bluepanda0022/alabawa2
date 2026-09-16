@@ -13,8 +13,8 @@
             <a class="nav-item" href="../index.html">대학 정보</a>
             <a class="nav-item" href="#">학과 검색</a>
             <a class="nav-item active" href="community.html">커뮤니티</a>
-            <a class="nav-item" href="#">공지사항</a>
-            <a class="nav-item" href="#">익명 채팅</a>
+            <a class="nav-item" href="../notice.html">공지사항</a>
+            <a class="nav-item" href="../chat.html">익명 채팅</a>
         </nav>
         <div class="header-tools">
             <a class="profile-button" href="../index.html#profile" aria-label="프로필"><span aria-hidden="true"></span></a>
@@ -32,11 +32,14 @@
 
         <div class="board-layout">
             <section class="board">
-                <div class="board-tabs" role="tablist" aria-label="게시판 분류">
-                    <button class="active" type="button" data-category="all" role="tab" aria-selected="true">전체</button>
-                    <button type="button" data-category="free" role="tab" aria-selected="false">자유</button>
-                    <button type="button" data-category="question" role="tab" aria-selected="false">질문</button>
-                    <button type="button" data-category="info" role="tab" aria-selected="false">정보</button>
+                <div class="board-head">
+                    <div class="board-tabs" role="tablist" aria-label="게시판 분류">
+                        <button class="active" type="button" data-category="all" role="tab" aria-selected="true">전체</button>
+                        <button type="button" data-category="free" role="tab" aria-selected="false">자유</button>
+                        <button type="button" data-category="question" role="tab" aria-selected="false">질문</button>
+                        <button type="button" data-category="info" role="tab" aria-selected="false">정보</button>
+                    </div>
+                    <span class="post-count" id="postCount">게시글 0</span>
                 </div>
 
                 <div class="post-list" id="postList" aria-live="polite"></div>
@@ -69,10 +72,27 @@
                     </select>
                 </label>
                 <label>제목<input id="postTitle" maxlength="80" required placeholder="제목을 입력하세요"></label>
-                <label>내용<textarea id="postBody" maxlength="3000" required placeholder="서로를 존중하는 내용을 작성해주세요."></textarea></label>
-                <label class="anonymous-option"><input id="postAnonymous" type="checkbox"> 익명으로 작성</label>
+                <div class="editor-label"><span>내용</span>
+                    <div class="editor-shell">
+                        <div class="editor-toolbar" role="toolbar" aria-label="글 서식">
+                            <select id="editorFont" aria-label="글꼴"><option value="inherit">기본 글꼴</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="'Noto Sans KR'">Noto Sans KR</option></select>
+                            <select id="editorSize" aria-label="글자 크기"><option value="3">기본 크기</option><option value="2">작게</option><option value="4">크게</option><option value="5">아주 크게</option></select>
+                            <span class="toolbar-divider" aria-hidden="true"></span>
+                            <button type="button" data-command="bold" aria-label="굵게"><b>B</b></button><button type="button" data-command="italic" aria-label="기울임"><i>I</i></button><button type="button" data-command="underline" aria-label="밑줄"><u>U</u></button>
+                            <span class="toolbar-divider" aria-hidden="true"></span>
+                            <button type="button" data-command="justifyLeft" aria-label="왼쪽 정렬">≡</button><button type="button" data-command="justifyCenter" aria-label="가운데 정렬">≡</button><button type="button" data-command="justifyRight" aria-label="오른쪽 정렬">≡</button>
+                            <span class="toolbar-divider" aria-hidden="true"></span>
+                            <button type="button" data-command="insertUnorderedList" aria-label="글머리표 목록">• 목록</button><button type="button" data-command="formatBlock" data-value="blockquote" aria-label="인용문">❝</button><button type="button" data-command="insertTable" aria-label="표 삽입">표</button><button type="button" data-command="removeFormat" aria-label="서식 지우기">서식 지우기</button>
+                        </div>
+                        <div id="postBody" class="rich-editor" contenteditable="true" tabindex="0" spellcheck="true" role="textbox" aria-multiline="true" aria-label="게시글 내용" data-placeholder="서로를 존중하는 내용을 작성해주세요."></div>
+                    </div>
+                    <small class="editor-help">서식이 적용된 글은 안전한 형식으로만 저장됩니다. 본문은 최대 3,000자입니다.</small>
+                </div>
                 <p class="post-message" id="postMessage" aria-live="polite"></p>
-                <button class="post-submit" type="submit">등록하기</button>
+                <div class="post-form-actions">
+                    <label class="anonymous-option"><input id="postAnonymous" type="checkbox"> 익명으로 작성</label>
+                    <button class="post-submit" type="submit">등록하기</button>
+                </div>
             </form>
         </section>
     </div>
@@ -81,7 +101,7 @@
         <section class="post-modal post-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
             <div class="modal-top">
                 <div><p id="detailCategory">COMMUNITY</p><h2 id="detailTitle"></h2></div>
-                <div class="detail-actions"><button class="delete-button" id="deletePostButton" type="button" hidden>게시글 삭제</button><button id="detailModalClose" type="button" aria-label="게시글 닫기">×</button></div>
+                <div class="detail-actions"><button class="delete-button" id="deletePostButton" type="button" hidden>삭제</button><button id="detailModalClose" type="button" aria-label="게시글 닫기">×</button></div>
             </div>
             <p class="detail-meta" id="detailMeta"></p>
             <div class="detail-body" id="detailBody"></div>

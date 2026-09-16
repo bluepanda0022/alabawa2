@@ -13,8 +13,8 @@
             <a class="nav-item active" href="index.html">대학 정보</a>
             <a class="nav-item" href="#">학과 검색</a>
             <a class="nav-item" href="tolk/community.html">커뮤니티</a>
-            <a class="nav-item" href="#">공지사항</a>
-            <a class="nav-item" href="#">익명 채팅</a>
+            <a class="nav-item" href="notice.html">공지사항</a>
+            <a class="nav-item" href="chat.html">익명 채팅</a>
         </nav>
         <div class="header-tools">
             <button class="profile-button" id="profileButton" type="button" aria-label="프로필"><span aria-hidden="true"></span></button>
@@ -39,19 +39,19 @@
             <div class="portal-layout">
             <div class="card-section">
                 <article class="info-card school-card">
-                    <div class="card-heading"><h2>학교 공지</h2></div>
-                    <div class="empty-card"><p>등록된 학교 공지가 없습니다.</p><small>새 공지는 이곳에 표시됩니다.</small></div>
-                    <a href="#" class="card-link">공지사항 보기</a>
+                    <div class="card-heading"><h2>공지</h2></div>
+                    <div class="notice-preview" id="noticePreview" aria-live="polite"><p>공지사항을 불러오는 중입니다.</p><small>새 공지는 이곳에 표시됩니다.</small></div>
+                    <a href="notice.html" class="card-link">공지사항 보기</a>
                 </article>
                 <article class="info-card meal-card">
                     <div class="card-heading"><h2>급식 식단</h2></div>
-                    <div class="empty-card"><p>오늘의 급식 정보가 없습니다.</p><small>식단이 등록되면 이곳에 표시됩니다.</small></div>
-                    <a href="#" class="card-link">주간 식단 보기</a>
+                    <div class="meal-preview" id="mealPreview" aria-live="polite"><p>오늘의 급식 정보를 불러오는 중입니다.</p></div>
+                    <button class="card-link admin-card-action" id="mealManageButton" type="button" hidden>식단 등록</button>
                 </article>
                 <article class="info-card admissions-card">
                     <div class="card-heading"><h2>시간표</h2></div>
-                    <div class="empty-card"><p>등록된 시간표가 없습니다.</p><small>시간표가 등록되면 이곳에 표시됩니다.</small></div>
-                    <a href="#" class="card-link">시간표 보기</a>
+                    <div class="timetable-preview" id="timetablePreview" aria-live="polite"><p>시간표를 불러오는 중입니다.</p></div>
+                    <button class="card-link admin-card-action" id="timetableManageButton" type="button" hidden>시간표 등록</button>
                 </article>
             </div>
             <aside class="portal-sidebar" aria-label="내 프로필 및 안내">
@@ -127,6 +127,24 @@
             </section>
         </section>
     </div>
+    <div class="login-overlay" id="schoolDataModal" aria-hidden="true">
+        <section class="login-modal school-data-modal" role="dialog" aria-modal="true" aria-labelledby="schoolDataTitle">
+            <button id="schoolDataClose" type="button" class="close-button" aria-label="등록 창 닫기">×</button>
+            <p class="modal-kicker">ADMIN</p><h2 id="schoolDataTitle">급식 식단 등록</h2><p id="schoolDataDescription">날짜별로 식단을 직접 등록합니다.</p>
+            <form id="schoolDataForm">
+                <label id="schoolDataDateField">날짜<input id="schoolDataDate" type="date" required></label>
+                <label id="schoolDataContentLabel">식단 내용<textarea id="schoolDataContent" maxlength="2000" required placeholder="예: 현미밥&#10;된장국&#10;닭갈비"></textarea></label>
+                <section class="timetable-grid-field" id="timetableGridField" hidden aria-label="시간표 입력">
+                    <strong>시간표</strong><small>과목을 등록할 요일과 교시 칸을 눌러 입력하세요.</small>
+                    <div class="timetable-grid-editor" id="timetableGridEditor"></div>
+                </section>
+                <p class="auth-message" id="schoolDataMessage" aria-live="polite"></p>
+                <button type="submit" id="schoolDataSubmit">등록하기</button>
+            </form>
+        </section>
+    </div>
     <script type="module" src="script/script.js"></script>
+    <script type="module" src="script/home-notices.js"></script>
+    <script type="module" src="script/home-management.js"></script>
 </body>
 </html>

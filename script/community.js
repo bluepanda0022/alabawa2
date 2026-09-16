@@ -1,5 +1,5 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, increment, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, configured, db } from "./firebase.js";
 
 const categories = { free: "자유", question: "질문", info: "정보" };
@@ -16,6 +16,47 @@ let currentUser = null;
 let posts = [];
 let selectedPost = null;
 let unsubscribeComments = null;
+let isAdmin = false;
+
+const allowedTags = new Set(["P", "DIV", "BR", "B", "STRONG", "I", "EM", "U", "UL", "OL", "LI", "BLOCKQUOTE", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD", "FONT"]);
+const allowedFonts = new Set(["Arial", "Georgia", "Noto Sans KR"]);
+
+function sanitizeRichHtml(source) {
+  const sourceDocument = new DOMParser().parseFromString(source || "", "text/html");
+  const outputDocument = document.implementation.createHTMLDocument("");
+  function copy(node, parent) {
+    if (node.nodeType === Node.TEXT_NODE) { parent.append(outputDocument.createTextNode(node.textContent)); return; }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    if (!allowedTags.has(node.tagName)) { [...node.childNodes].forEach((child) => copy(child, parent)); return; }
+    const clean = outputDocument.createElement(node.tagName.toLowerCase());
+    if (["P", "DIV"].includes(node.tagName)) {
+      const alignment = node.style.textAlign;
+      if (["left", "center", "right"].includes(alignment)) clean.style.textAlign = alignment;
+    }
+    if (node.tagName === "FONT") {
+      const face = node.getAttribute("face")?.replaceAll("'", "");
+      const size = node.getAttribute("size");
+      if (allowedFonts.has(face)) clean.setAttribute("face", face);
+      if (/^[1-7]$/.test(size || "")) clean.setAttribute("size", size);
+    }
+    [...node.childNodes].forEach((child) => copy(child, clean));
+    parent.append(clean);
+  }
+  [...sourceDocument.body.childNodes].forEach((node) => copy(node, outputDocument.body));
+  return outputDocument.body.innerHTML;
+}
+
+function plainTextFromHtml(html) {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  return (parsed.body.innerText || parsed.body.textContent || "").trim();
+}
+
+function setRichContent(element, post) {
+  const html = post.bodyHtml ? sanitizeRichHtml(post.bodyHtml) : "";
+  element.classList.toggle("plain-content", !html);
+  if (html) element.innerHTML = html;
+  else element.textContent = post.body || "";
+}
 
 function togglePostModal(opened) {
   postModal.classList.toggle("show", opened);
@@ -61,11 +102,11 @@ function renderComments(comments) {
     const body = document.createElement("p");
     body.textContent = comment.body;
     item.append(author, created, body);
-    if (currentUser?.uid === comment.authorId) {
+    if (currentUser?.uid === comment.authorId || isAdmin) {
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "comment-delete";
-      remove.textContent = "삭제";
+      remove.textContent = isAdmin && currentUser?.uid !== comment.authorId ? "관리자 삭제" : "삭제";
       remove.addEventListener("click", async () => {
         if (!confirm("이 댓글을 삭제할까요?")) return;
         try { await deleteDoc(doc(db, "comments", comment.id)); }
@@ -81,9 +122,12 @@ function openDetail(post) {
   selectedPost = post;
   document.getElementById("detailCategory").textContent = categories[post.category] || "자유";
   document.getElementById("detailTitle").textContent = post.title;
-  document.getElementById("detailMeta").textContent = `${displayName(post)} · ${formatDate(post.createdAt)}`;
-  document.getElementById("detailBody").textContent = post.body;
-  document.getElementById("deletePostButton").hidden = currentUser?.uid !== post.authorId;
+  document.getElementById("detailMeta").textContent = `${displayName(post)} · ${formatDate(post.createdAt)} · 조회 ${post.viewCount || 0}`;
+  if (currentUser && !sessionStorage.getItem(`alabwa-post-view-${post.id}`)) { sessionStorage.setItem(`alabwa-post-view-${post.id}`, "1"); updateDoc(doc(db, "posts", post.id), { viewCount: increment(1) }).catch(() => {}); }
+  setRichContent(document.getElementById("detailBody"), post);
+  const canDeletePost = currentUser?.uid === post.authorId || isAdmin;
+  document.getElementById("deletePostButton").hidden = !canDeletePost;
+  document.getElementById("deletePostButton").textContent = isAdmin && currentUser?.uid !== post.authorId ? "관리자 삭제" : "삭제";
   setCommentMessage("");
   detailModal.classList.add("show");
   detailModal.setAttribute("aria-hidden", "false");
@@ -97,6 +141,8 @@ function openDetail(post) {
 
 function renderPosts() {
   const visiblePosts = activeCategory === "all" ? posts : posts.filter((post) => post.category === activeCategory);
+  const count = document.getElementById("postCount");
+  if (count) count.textContent = `게시글 ${visiblePosts.length}`;
   if (!visiblePosts.length) {
     postList.innerHTML = `<div class="empty-board"><div><strong>아직 게시글이 없습니다</strong><p>첫 번째 이야기를 남겨 커뮤니티를 시작해 보세요.</p></div></div>`;
     return;
@@ -110,9 +156,9 @@ function renderPosts() {
     const title = document.createElement("strong");
     title.textContent = post.title;
     const preview = document.createElement("p");
-    preview.textContent = post.body;
+    preview.textContent = post.body || plainTextFromHtml(post.bodyHtml || "");
     const meta = document.createElement("small");
-    meta.textContent = `${displayName(post)} · ${formatDate(post.createdAt)}`;
+    meta.textContent = `${displayName(post)} · ${formatDate(post.createdAt)} · 조회 ${post.viewCount || 0}`;
     article.append(category, title, preview, meta);
     article.tabIndex = 0;
     article.setAttribute("role", "button");
@@ -154,17 +200,51 @@ postModal.addEventListener("click", (event) => { if (event.target === postModal)
 document.getElementById("detailModalClose").addEventListener("click", closeDetail);
 detailModal.addEventListener("click", (event) => { if (event.target === detailModal) closeDetail(); });
 document.getElementById("deletePostButton").addEventListener("click", async () => {
-  if (!selectedPost || currentUser?.uid !== selectedPost.authorId) return;
-  if (!confirm("게시글을 삭제할까요? 댓글은 함께 삭제되지 않습니다.")) return;
+  const ownsPost = currentUser?.uid === selectedPost?.authorId;
+  if (!selectedPost || (!ownsPost && !isAdmin)) return;
+  const message = isAdmin ? "관리자 권한으로 이 게시글과 댓글을 삭제할까요?" : "게시글을 삭제할까요? 댓글은 함께 삭제되지 않습니다.";
+  if (!confirm(message)) return;
   try {
+    if (isAdmin) {
+      const commentSnapshot = await getDocs(query(collection(db, "comments"), where("postId", "==", selectedPost.id)));
+      await Promise.all(commentSnapshot.docs.map((item) => deleteDoc(item.ref)));
+    }
     await deleteDoc(doc(db, "posts", selectedPost.id));
     closeDetail();
   } catch { setCommentMessage("게시글 삭제 중 오류가 발생했습니다."); }
 });
 
+const richEditor = document.getElementById("postBody");
+richEditor.addEventListener("pointerdown", () => richEditor.focus());
+document.querySelectorAll(".editor-toolbar button[data-command]").forEach((button) => {
+  button.addEventListener("mousedown", (event) => event.preventDefault());
+  button.addEventListener("click", () => {
+    richEditor.focus();
+    if (button.dataset.command === "insertTable") {
+      document.execCommand("insertHTML", false, '<table><tbody><tr><th>항목</th><th>내용</th></tr><tr><td>내용</td><td>내용</td></tr></tbody></table><p><br></p>');
+    } else if (button.dataset.command === "formatBlock") {
+      document.execCommand("formatBlock", false, button.dataset.value);
+    } else {
+      document.execCommand(button.dataset.command, false, null);
+    }
+  });
+});
+document.getElementById("editorFont").addEventListener("change", (event) => {
+  richEditor.focus();
+  if (event.target.value !== "inherit") document.execCommand("fontName", false, event.target.value);
+  event.target.value = "inherit";
+});
+document.getElementById("editorSize").addEventListener("change", (event) => {
+  richEditor.focus(); document.execCommand("fontSize", false, event.target.value); event.target.value = "3";
+});
+
 postForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentUser || !db) return setMessage("로그인 후 이용할 수 있습니다.");
+  const bodyHtml = sanitizeRichHtml(richEditor.innerHTML);
+  const body = plainTextFromHtml(bodyHtml);
+  if (!body) return setMessage("내용을 입력해주세요.");
+  if (body.length > 3000) return setMessage("본문은 3,000자 이내로 입력해주세요.");
   const submit = postForm.querySelector("button[type=submit]");
   submit.disabled = true;
   setMessage("등록 중입니다.");
@@ -174,12 +254,15 @@ postForm.addEventListener("submit", async (event) => {
       authorName: currentUser.displayName || "학생",
       category: document.getElementById("postCategory").value,
       title: document.getElementById("postTitle").value.trim(),
-      body: document.getElementById("postBody").value.trim(),
+      body,
+      bodyHtml,
       isAnonymous: document.getElementById("postAnonymous").checked,
+      viewCount: 0,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
     postForm.reset();
+    richEditor.innerHTML = "";
     setMessage("게시글을 등록했습니다.", true);
     setTimeout(() => togglePostModal(false), 450);
   } catch (error) {
@@ -222,7 +305,16 @@ document.getElementById("commentForm").addEventListener("submit", async (event) 
 if (!configured || !db) {
   postList.innerHTML = `<div class="empty-board"><div><strong>Firebase 연결이 필요합니다</strong><p>관리자가 Firebase 설정을 완료하면 게시글을 볼 수 있습니다.</p></div></div>`;
 } else {
-  onAuthStateChanged(auth, (user) => { currentUser = user; });
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    isAdmin = false;
+    if (user) {
+      try { isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists(); }
+      catch { isAdmin = false; }
+    }
+    renderPosts();
+    if (selectedPost) openDetail(selectedPost);
+  });
   onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(50)), (snapshot) => {
     posts = snapshot.docs.map((document) => ({ id: document.id, ...document.data() }));
     renderPosts();

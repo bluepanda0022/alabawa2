@@ -133,21 +133,42 @@ document.getElementById("loginForm")?.addEventListener("submit", async (event) =
 
 document.getElementById("accountForm")?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!currentUser || !db || !setDoc) return;
+  if (!currentUser) return;
   const name = document.getElementById("accountDisplayName").value.trim();
   const bio = document.getElementById("accountBio").value.trim();
   const accountMessage = document.getElementById("accountMessage");
+  const selectedUi = document.getElementById("accountUi").value;
   if (!name) { accountMessage.textContent = "이름을 입력해주세요."; return; }
+
+  // 홈 화면 스타일은 개인 기기의 선택값이므로 Firebase와 관계없이 바로 적용한다.
+  document.body.dataset.ui = selectedUi;
+  localStorage.setItem("alabwa-ui", selectedUi);
+
+  const nameChanged = name !== (currentUser.displayName || "");
+  const bioChanged = bio !== profileBio;
+  if (!nameChanged && !bioChanged) {
+    accountMessage.textContent = "화면 스타일을 적용했습니다.";
+    accountMessage.classList.add("success");
+    return;
+  }
+
+  if (!db || !setDoc || !updateProfile) {
+    accountMessage.textContent = "화면 스타일은 적용되었습니다. 프로필 기능 연결을 확인해주세요.";
+    accountMessage.classList.remove("success");
+    return;
+  }
+
   try {
-    await updateProfile(currentUser, { displayName: name });
-    await setDoc(doc(db, "users", currentUser.uid), { bio, updatedAt: serverTimestamp() }, { merge: true });
+    if (nameChanged) await updateProfile(currentUser, { displayName: name });
+    if (bioChanged) await setDoc(doc(db, "users", currentUser.uid), { bio, updatedAt: serverTimestamp() }, { merge: true });
     profileBio = bio;
-    const selectedUi = document.getElementById("accountUi").value;
-    document.body.dataset.ui = selectedUi;
-    localStorage.setItem("alabwa-ui", selectedUi);
     renderUser(auth.currentUser);
     accountMessage.textContent = "저장했습니다."; accountMessage.classList.add("success");
-  } catch { accountMessage.textContent = "저장 중 오류가 발생했습니다."; accountMessage.classList.remove("success"); }
+  } catch {
+    renderUser(auth?.currentUser || currentUser);
+    accountMessage.textContent = "화면 스타일은 적용되었습니다. 프로필 저장은 실패했습니다.";
+    accountMessage.classList.remove("success");
+  }
 });
 
 document.getElementById("withdrawOpen")?.addEventListener("click", () => {

@@ -7,32 +7,51 @@
 5. **Firestore Database**를 Standard, `(default)`, 프로덕션 모드로 생성합니다.
 6. Firestore의 **Rules** 탭에서 프로젝트에서 정한 규칙을 게시합니다.
 
-커뮤니티를 사용하려면 다음 규칙을 그대로 게시합니다.
+커뮤니티·공지·급식·시간표·익명 채팅을 사용하려면 [firestore.rules](firestore.rules) 파일 전체를 Firestore **Rules** 탭에 붙여넣고 **Publish**합니다. 아래는 같은 규칙입니다.
 
 ```js
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isOwner(userId) { return signedIn() && request.auth.uid == userId; }
+
+    match /admins/{userId} { allow get: if isOwner(userId); }
+    match /users/{userId} { allow get: if isOwner(userId); allow create, update, delete: if isOwner(userId); }
+
     match /posts/{postId} {
       allow read: if true;
-      allow create: if request.auth != null
-                    && request.resource.data.authorId == request.auth.uid;
-      allow update, delete: if request.auth != null
-                            && resource.data.authorId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update: if isAdmin() || (isOwner(resource.data.authorId) && request.resource.data.authorId == resource.data.authorId);
+      allow delete: if isAdmin() || isOwner(resource.data.authorId);
     }
-
     match /comments/{commentId} {
       allow read: if true;
-      allow create: if request.auth != null
-                    && request.resource.data.authorId == request.auth.uid;
-      allow update, delete: if request.auth != null
-                            && resource.data.authorId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update: if isAdmin() || (isOwner(resource.data.authorId) && request.resource.data.authorId == resource.data.authorId);
+      allow delete: if isAdmin() || isOwner(resource.data.authorId);
     }
-
-    match /users/{userId} {
-      allow get: if request.auth != null && request.auth.uid == userId;
-      allow create, update, delete: if request.auth != null
-                                    && request.auth.uid == userId;
+    match /notices/{noticeId} {
+      allow read: if true;
+      allow create: if isAdmin() && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+    match /meals/{date} { allow read: if true; allow create, update, delete: if isAdmin(); }
+    match /timetables/{timetableId} { allow read: if true; allow create, update, delete: if isAdmin(); }
+    match /chatRooms/{roomId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow delete: if isAdmin() || isOwner(resource.data.ownerId);
+    }
+    match /chatMessages/{messageId} {
+      allow read: if true;
+      allow create: if signedIn()
+                    && exists(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId))
+                    && request.resource.data.authorId == request.auth.uid;
+      allow delete: if isAdmin() || isOwner(resource.data.authorId)
+                    || (exists(/databases/$(database)/documents/chatRooms/$(resource.data.roomId))
+                        && get(/databases/$(database)/documents/chatRooms/$(resource.data.roomId)).data.ownerId == request.auth.uid);
     }
   }
 }
@@ -42,4 +61,10 @@ service cloud.firestore {
 
 `firebase-config.js`의 값은 웹 앱을 Firebase 프로젝트에 식별시키는 공개 설정값입니다. 서비스 계정 키, 관리자 SDK 키, 비밀번호 같은 비밀값은 이 저장소와 Netlify에 절대 넣지 않습니다.
 
-회원가입으로는 관리자 권한을 만들 수 없습니다. 관리자 계정은 다음 단계에서 별도 관리자 목록과 Firestore 보안 규칙으로 분리합니다.
+## 공지사항 관리자 지정
+
+회원가입으로는 관리자 권한을 만들 수 없습니다. Firebase Authentication에서 먼저 관리자용 계정을 만든 뒤, 해당 사용자의 **UID**를 확인합니다. 그 다음 Firestore의 `admins` 컬렉션에 문서 ID를 그 UID로 하여 빈 문서 하나(예: `role: "admin"`)를 직접 만드세요.
+
+이 문서는 위 규칙상 본인만 존재 여부를 읽을 수 있고, 웹사이트에서 새 관리자 문서를 만들 수는 없습니다. 해당 계정으로 로그인하면 공지사항 화면에 `공지 등록` 버튼이 나타납니다.
+
+관리자 계정은 메인 화면에서 급식 식단을 날짜별로, 시간표를 현재 적용본으로 직접 등록·수정할 수 있습니다.

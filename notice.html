@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공지사항 | ALABWA</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-ui="classic">
+    <header class="site-header">
+        <a class="logo" href="index.html"><img src="logo.png" alt="ALABWA"></a>
+        <nav class="navigation" aria-label="주요 메뉴">
+            <a class="nav-item" href="index.html">대학 정보</a>
+            <a class="nav-item" href="#">학과 검색</a>
+            <a class="nav-item" href="tolk/community.html">커뮤니티</a>
+            <a class="nav-item active" href="notice.html">공지사항</a>
+            <a class="nav-item" href="chat.html">익명 채팅</a>
+        </nav>
+        <div class="header-tools"><a class="profile-button" href="index.html#profile" aria-label="프로필"><span aria-hidden="true"></span></a></div>
+    </header>
+
+    <main class="notice-main">
+        <section class="notice-heading">
+            <div><p class="section-label">SCHOOL NOTICE</p><h1>공지사항</h1><p>학교와 ALABWA 운영에 관한 중요한 소식을 확인하세요.</p></div>
+            <button id="noticeWriteButton" class="write-post-button" type="button" hidden>공지 등록</button>
+        </section>
+        <section class="notice-board" aria-label="공지 목록">
+            <div class="notice-list" id="noticeList" aria-live="polite"><p class="notice-loading">공지사항을 불러오는 중입니다.</p></div>
+        </section>
+    </main>
+
+    <footer class="site-footer"><p>© 2026 ALABWA. 학교 정보와 진학 정보를 함께 만드는 학생 프로젝트입니다.</p><nav aria-label="정책 안내"><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></nav></footer>
+
+    <div class="community-overlay" id="noticeEditor" aria-hidden="true">
+        <section class="post-modal" role="dialog" aria-modal="true" aria-labelledby="noticeEditorTitle">
+            <div class="modal-top"><div><p>ADMIN NOTICE</p><h2 id="noticeEditorTitle">공지 등록</h2></div><button id="noticeEditorClose" type="button" aria-label="공지 등록 창 닫기">×</button></div>
+            <form id="noticeForm">
+                <label>제목<input id="noticeTitle" maxlength="100" required placeholder="공지 제목을 입력하세요"></label>
+                <label>내용<textarea id="noticeBody" maxlength="5000" required placeholder="공지 내용을 입력하세요."></textarea></label>
+                <p class="post-message" id="noticeMessage" aria-live="polite"></p>
+                <button class="post-submit" type="submit">등록하기</button>
+            </form>
+        </section>
+    </div>
+    <div class="community-overlay" id="noticeDetail" aria-hidden="true">
+        <section class="post-modal post-detail-modal" role="dialog" aria-modal="true" aria-labelledby="noticeDetailTitle">
+            <div class="modal-top"><div><p>NOTICE</p><h2 id="noticeDetailTitle"></h2></div><div class="detail-actions"><button class="edit-button" id="noticeEditButton" type="button" hidden>수정</button><button class="delete-button" id="noticeDeleteButton" type="button" hidden>삭제</button><button id="noticeDetailClose" type="button" aria-label="공지 닫기">×</button></div></div>
+            <p class="detail-meta" id="noticeDetailMeta"></p><div class="detail-body" id="noticeDetailBody"></div>
+        </section>
+    </div>
+    <script type="module" src="script/notices.js"></script>
+</body>
+</html>
