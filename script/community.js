@@ -18,7 +18,7 @@ let selectedPost = null;
 let unsubscribeComments = null;
 let isAdmin = false;
 
-const allowedTags = new Set(["P", "DIV", "BR", "B", "STRONG", "I", "EM", "U", "UL", "OL", "LI", "BLOCKQUOTE", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD", "FONT"]);
+const allowedTags = new Set(["P", "DIV", "BR", "B", "STRONG", "I", "EM", "U", "UL", "OL", "LI", "BLOCKQUOTE", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD", "FONT", "IMG"]);
 const allowedFonts = new Set(["Arial", "Georgia", "Noto Sans KR"]);
 
 function sanitizeRichHtml(source) {
@@ -38,6 +38,15 @@ function sanitizeRichHtml(source) {
       const size = node.getAttribute("size");
       if (allowedFonts.has(face)) clean.setAttribute("face", face);
       if (/^[1-7]$/.test(size || "")) clean.setAttribute("size", size);
+    }
+    if (node.tagName === "IMG") {
+      try {
+        const url = new URL(node.getAttribute("src"));
+        if (url.protocol !== "https:") return;
+        clean.setAttribute("src", url.href);
+        clean.setAttribute("alt", (node.getAttribute("alt") || "첨부 이미지").slice(0, 100));
+        clean.setAttribute("loading", "lazy");
+      } catch { return; }
     }
     [...node.childNodes].forEach((child) => copy(child, clean));
     parent.append(clean);
@@ -222,6 +231,14 @@ document.querySelectorAll(".editor-toolbar button[data-command]").forEach((butto
     richEditor.focus();
     if (button.dataset.command === "insertTable") {
       document.execCommand("insertHTML", false, '<table><tbody><tr><th>항목</th><th>내용</th></tr><tr><td>내용</td><td>내용</td></tr></tbody></table><p><br></p>');
+    } else if (button.dataset.command === "insertImage") {
+      const url = prompt("이미지 또는 GIF의 직접 HTTPS 링크를 붙여넣으세요.");
+      if (!url) return;
+      try {
+        const parsed = new URL(url.trim());
+        if (parsed.protocol !== "https:") throw new Error("not https");
+        document.execCommand("insertHTML", false, `<img src="${parsed.href.replaceAll('"', "&quot;")}" alt="첨부 이미지"><p><br></p>`);
+      } catch { setMessage("https://로 시작하는 직접 이미지 링크만 사용할 수 있습니다."); }
     } else if (button.dataset.command === "formatBlock") {
       document.execCommand("formatBlock", false, button.dataset.value);
     } else {
@@ -242,7 +259,8 @@ postForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentUser || !db) return setMessage("로그인 후 이용할 수 있습니다.");
   const bodyHtml = sanitizeRichHtml(richEditor.innerHTML);
-  const body = plainTextFromHtml(bodyHtml);
+  const hasMedia = bodyHtml.includes("<img");
+  const body = plainTextFromHtml(bodyHtml) || (hasMedia ? "이미지" : "");
   if (!body) return setMessage("내용을 입력해주세요.");
   if (body.length > 3000) return setMessage("본문은 3,000자 이내로 입력해주세요.");
   const submit = postForm.querySelector("button[type=submit]");
