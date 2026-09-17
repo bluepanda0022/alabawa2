@@ -11,6 +11,7 @@ const writeButton = document.getElementById("noticeWriteButton");
 let currentUser = null;
 let isAdmin = false;
 let notices = [];
+let requestedWriteHandled = false;
 let selectedNotice = null;
 let editingId = null;
 
@@ -64,7 +65,12 @@ async function checkAdmin(user) {
   if (user && db) {
     try { isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists(); } catch { isAdmin = false; }
   }
-  writeButton.hidden = !isAdmin;
+    writeButton.hidden = !isAdmin;
+    if (isAdmin && location.hash === "#write" && !requestedWriteHandled) {
+      requestedWriteHandled = true;
+      history.replaceState(null, "", `${location.pathname}${location.search}`);
+      openEditor();
+    }
   if (selectedNotice) {
     document.getElementById("noticeEditButton").hidden = !isAdmin;
     document.getElementById("noticeDeleteButton").hidden = !isAdmin;

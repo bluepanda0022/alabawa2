@@ -14,6 +14,34 @@ let signup = false;
 let currentUser = null;
 let profileBio = "";
 
+function renderMemberAccess(visible) {
+  if (!userMenu) return;
+  let button = document.getElementById("memberDashboardOpen");
+  if (!button) {
+    button = document.createElement("button");
+    button.id = "memberDashboardOpen";
+    button.type = "button";
+    button.textContent = "내 대시보드";
+    button.addEventListener("click", () => { location.href = `${location.pathname.includes("/tolk/") ? "../" : ""}member.html`; });
+    document.getElementById("logoutButton")?.before(button);
+  }
+  button.hidden = !visible;
+}
+
+function renderAdminAccess(visible) {
+  if (!userMenu) return;
+  let button = document.getElementById("adminDashboardOpen");
+  if (!button) {
+    button = document.createElement("button");
+    button.id = "adminDashboardOpen";
+    button.type = "button";
+    button.textContent = "관리자 대시보드";
+    button.addEventListener("click", () => { location.href = `${location.pathname.includes("/tolk/") ? "../" : ""}admin.html`; });
+    document.getElementById("logoutButton")?.before(button);
+  }
+  button.hidden = !visible;
+}
+
 function toggleModal(target, opened) { if (target) { target.classList.toggle("show", opened); target.setAttribute("aria-hidden", String(!opened)); } }
 function open(opened) { toggleModal(modal, opened); }
 function openAccount(opened) { toggleModal(accountModal, opened); }
@@ -32,6 +60,8 @@ function renderUser(user) {
   currentUser = user;
   if (!profileButton) return;
   if (!user) {
+    renderMemberAccess(false);
+    renderAdminAccess(false);
     profileButton.classList.remove("signed-in");
     profileButton.innerHTML = '<span aria-hidden="true"></span>';
     profileButton.setAttribute("aria-label", "로그인");
@@ -40,6 +70,7 @@ function renderUser(user) {
     return;
   }
   const name = user.displayName || "사용자";
+  renderMemberAccess(true);
   const initial = name.trim().slice(0, 1).toUpperCase();
   profileButton.classList.add("signed-in");
   profileButton.textContent = initial;
@@ -77,7 +108,15 @@ function openAccountSettings() {
 }
 
 function handleProfileButton() {
-  if (currentUser) return openUserMenu(userMenu.hidden);
+  if (currentUser) {
+    const mobileInterface = window.matchMedia("(max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1024px)").matches;
+    const onMemberDashboard = location.pathname.endsWith("/member.html") || location.pathname.endsWith("member.html");
+    if (mobileInterface && !onMemberDashboard) {
+      location.href = `${location.pathname.includes("/tolk/") ? "../" : ""}member.html`;
+      return;
+    }
+    return openUserMenu(userMenu.hidden);
+  }
   signup = false; setMode(); open(true);
 }
 if (profileButton) profileButton.onclick = handleProfileButton;
@@ -214,7 +253,16 @@ async function initializeFirebase() {
     ({ createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailAndPassword, signOut, updateProfile } = authSdk);
     ({ collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } = firestoreSdk);
     ({ auth, db, configured } = firebase);
-    if (auth) onAuthStateChanged(auth, (user) => { renderUser(user); loadProfile(user); if (location.hash === "#profile" && user) openUserMenu(true); });
+    if (auth) onAuthStateChanged(auth, async (user) => {
+      renderUser(user);
+      loadProfile(user);
+      let isAdmin = false;
+      if (user && db && getDoc) {
+        try { isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists(); } catch { isAdmin = false; }
+      }
+      renderAdminAccess(isAdmin);
+      if (location.hash === "#profile" && user) openUserMenu(true);
+    });
   } catch (error) {
     console.error("Firebase 초기화 실패", error);
   }

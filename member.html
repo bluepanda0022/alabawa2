@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>내 대시보드 | ALABWA</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-ui="classic" class="member-page">
+    <header class="site-header">
+        <a class="logo" href="index.html"><img src="logo.png" alt="ALABWA"></a>
+        <nav class="navigation" aria-label="주요 메뉴">
+            <a class="nav-item" href="index.html">홈</a>
+            <a class="nav-item" href="departments.html">학과 검색</a>
+            <a class="nav-item" href="tolk/community.html">커뮤니티</a>
+            <a class="nav-item" href="notice.html">공지사항</a>
+            <a class="nav-item" href="chat.html">익명 채팅</a>
+        </nav>
+        <div class="header-tools"><button class="profile-button" type="button" aria-label="프로필"><span aria-hidden="true"></span></button></div>
+    </header>
+
+    <main class="member-main">
+        <section class="admin-gate" id="memberLoading" aria-live="polite">
+            <span class="admin-gate-mark" aria-hidden="true">M</span>
+            <h1>내 정보를 불러오고 있습니다</h1>
+            <p>잠시만 기다려주세요.</p>
+        </section>
+        <section class="admin-gate" id="memberDenied" hidden>
+            <span class="admin-gate-mark" aria-hidden="true">M</span>
+            <h1>로그인이 필요합니다</h1>
+            <p>내 대시보드는 로그인한 회원만 이용할 수 있습니다.</p>
+            <button id="memberLoginButton" type="button">로그인하기</button>
+            <a href="index.html">홈으로 돌아가기</a>
+        </section>
+
+        <div id="memberContent" hidden>
+            <section class="member-profile-card">
+                <div class="member-avatar" id="memberAvatar" aria-hidden="true">A</div>
+                <div class="member-profile-copy">
+                    <p class="section-label">MY ALABWA</p>
+                    <h1 id="memberName">사용자</h1>
+                    <span id="memberEmail"></span>
+                    <p id="memberBio">자기소개를 작성해보세요.</p>
+                </div>
+                <div class="member-profile-actions">
+                    <button id="memberSettingsButton" type="button">개인 설정</button>
+                    <a id="memberAdminLink" href="admin.html" hidden>관리자 대시보드</a>
+                </div>
+            </section>
+
+            <section class="member-stat-grid" aria-label="내 활동 현황">
+                <article><span>내 게시글</span><strong id="memberPostCount">-</strong><small>작성한 게시글</small></article>
+                <article><span>내 댓글</span><strong id="memberCommentCount">-</strong><small>작성한 댓글</small></article>
+                <article><span>가입일</span><strong class="member-date" id="memberJoinedAt">-</strong><small>ALABWA 시작일</small></article>
+            </section>
+
+            <section class="member-quick-links" aria-label="빠른 메뉴">
+                <a href="tolk/community.html#write"><b>새 글 작성</b><span>학교 이야기를 작성해보세요.</span></a>
+                <a href="tolk/community.html"><b>커뮤니티</b><span>새로운 글을 확인하세요.</span></a>
+                <a href="notice.html"><b>공지사항</b><span>중요한 학교 소식을 확인하세요.</span></a>
+                <a href="chat.html"><b>익명 채팅</b><span>익명으로 자유롭게 대화하세요.</span></a>
+            </section>
+
+            <div class="member-activity-grid">
+                <section class="admin-section">
+                    <div class="admin-section-title"><div><h2>내가 쓴 글</h2><p>최근 작성한 게시글입니다.</p></div><a href="tolk/community.html">게시판 보기</a></div>
+                    <div class="member-activity-list" id="memberRecentPosts"><p>불러오는 중입니다.</p></div>
+                </section>
+                <section class="admin-section">
+                    <div class="admin-section-title"><div><h2>내가 쓴 댓글</h2><p>최근 작성한 댓글입니다.</p></div></div>
+                    <div class="member-activity-list" id="memberRecentComments"><p>불러오는 중입니다.</p></div>
+                </section>
+            </div>
+            <p class="admin-feedback" id="memberFeedback" aria-live="polite"></p>
+        </div>
+    </main>
+
+    <footer class="site-footer"><p>© 2026 ALABWA. 학교 정보와 진학 정보를 함께 만드는 학생 프로젝트입니다.</p><nav aria-label="정책 안내"><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></nav></footer>
+    <script type="module" src="script/profile-shell.js"></script>
+    <script type="module" src="script/member-dashboard.js"></script>
+</body>
+</html>

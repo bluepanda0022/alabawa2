@@ -15,6 +15,8 @@ let activeCategory = "all";
 let currentUser = null;
 let posts = [];
 let selectedPost = null;
+let requestedPostHandled = false;
+let requestedWriteHandled = false;
 let unsubscribeComments = null;
 let isAdmin = false;
 
@@ -330,10 +332,23 @@ if (!configured || !db) {
     }
     renderPosts();
     if (selectedPost) openDetail(selectedPost);
+    if (user && location.hash === "#write" && !requestedWriteHandled) {
+      requestedWriteHandled = true;
+      history.replaceState(null, "", `${location.pathname}${location.search}`);
+      togglePostModal(true);
+    }
   });
   onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(50)), (snapshot) => {
     posts = snapshot.docs.map((document) => ({ id: document.id, ...document.data() }));
     renderPosts();
+    if (!requestedPostHandled) {
+      const requestedId = new URLSearchParams(location.search).get("id");
+      const requestedPost = requestedId ? posts.find((post) => post.id === requestedId) : null;
+      if (requestedPost) {
+        requestedPostHandled = true;
+        openDetail(requestedPost);
+      }
+    }
   }, () => {
     postList.innerHTML = `<div class="empty-board"><div><strong>게시글을 불러올 수 없습니다</strong><p>Firestore 보안 규칙을 확인해주세요.</p></div></div>`;
   });

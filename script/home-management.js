@@ -20,6 +20,7 @@ let isAdmin = false;
 let mode = "meal";
 let timetableSchedule = {};
 let currentAdvertisement = null;
+let requestedAdminActionHandled = false;
 const timetableGridField = document.getElementById("timetableGridField");
 const timetableGridEditor = document.getElementById("timetableGridEditor");
 const days = ["월", "화", "수", "목", "금"];
@@ -207,5 +208,15 @@ if (!configured || !db) {
     isAdmin = false;
     if (user) { try { isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists(); } catch { isAdmin = false; } }
     mealButton.hidden = !isAdmin; timetableButton.hidden = !isAdmin; advertisementButton.hidden = !isAdmin;
+    if (isAdmin && !requestedAdminActionHandled) {
+      const requestedAction = location.hash.slice(1);
+      if (requestedAction === "meal") openEditor("meal");
+      if (requestedAction === "timetable") openEditor("timetable");
+      if (requestedAction === "advertisement") advertisementButton.click();
+      if (["meal", "timetable", "advertisement"].includes(requestedAction)) {
+        requestedAdminActionHandled = true;
+        history.replaceState(null, "", `${location.pathname}${location.search}`);
+      }
+    }
   });
 }

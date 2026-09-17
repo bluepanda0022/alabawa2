@@ -34,3 +34,12 @@ if (!configured || !db) {
     render(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
   }, () => { if (preview) preview.innerHTML = "<p>공지사항을 불러올 수 없습니다.</p><small>잠시 후 다시 시도해주세요.</small>"; });
 }
+
+function showState(state) {
+  if (!preview) return;
+  if (state === "loading") {
+    preview.innerHTML = "<p>공지사항을 불러오는 중입니다...</p>";
+  } else if (state === "error") {
+    preview.innerHTML = "<p>공지사항을 불러올 수 없습니다.</p><small>잠시 후 다시 시도해주세요.</small>";
+  }
+}
