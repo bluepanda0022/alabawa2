@@ -59,7 +59,8 @@ function cleanMeal(value) {
 
 async function requestNeis(dataset, parameters, key) {
   const url = new URL(`${NEIS_BASE_URL}/${dataset}`);
-  const common = { KEY: key, Type: "json", pIndex: "1", pSize: "100", ATPT_OFCDC_SC_CODE: EDUCATION_OFFICE_CODE, SD_SCHUL_CODE: SCHOOL_CODE };
+  const common = { Type: "json", pIndex: "1", pSize: "100", ATPT_OFCDC_SC_CODE: EDUCATION_OFFICE_CODE, SD_SCHUL_CODE: SCHOOL_CODE };
+  if (key) common.KEY = key;
   Object.entries({ ...common, ...parameters }).forEach(([name, value]) => url.searchParams.set(name, String(value)));
   // NEIS는 Type=json 쿼리로 응답 형식을 결정하며, 별도 Accept 헤더가 있으면 간헐적으로 500을 반환한다.
   const upstream = await fetch(url);
@@ -69,8 +70,7 @@ async function requestNeis(dataset, parameters, key) {
 
 export async function handler(event) {
   if (event.httpMethod && event.httpMethod !== "GET") return response(405, { error: "GET 요청만 사용할 수 있습니다." });
-  const key = process.env.NEIS_API_KEY;
-  if (!key) return response(503, { error: "NEIS_API_KEY 환경변수가 설정되지 않았습니다." });
+  const key = process.env.NEIS_API_KEY?.trim() || "";
 
   const parameters = event.queryStringParameters || {};
   const type = parameters.type;

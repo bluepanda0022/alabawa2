@@ -712,11 +712,19 @@ body[data-ui="portal"] .advertisement-slot { border-radius:5px; }
 .timetable-target-field { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:8px; }
 .timetable-target-field label { display:grid; gap:7px; color:#46536b; font-size:13px; font-weight:700; }
 .timetable-target-field select { width:100%; height:46px; padding:0 12px; border:1px solid #dbe3ef; border-radius:7px; background:#fff; color:var(--ink); }
+.meal-editor-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+.meal-editor-fields label { min-width:0; }
+.school-data-modal .meal-editor-fields textarea { min-height:150px; }
+.school-data-form-actions { display:flex; gap:9px; }
+.school-data-form-actions>button { flex:1; }
+.school-data-form-actions .school-data-remove { border:1px solid #efd9dc; background:#fff7f7; color:#ad5964; }
+.school-data-form-actions .school-data-remove:hover { background:#fff0f1; }
 .meal-preview { max-height:210px; overflow-y:auto; overscroll-behavior:contain; }
 .meal-service { padding:8px 0 11px; border-bottom:1px solid #edf0f5; }
 .meal-service:first-child { padding-top:0; }
 .meal-service strong { display:block; margin-bottom:6px; color:var(--blue-deep); font-size:12px; }
 .meal-service p { max-height:none; overflow:visible; white-space:pre-line; }
+.meal-service .meal-empty { color:#9aa5b5; font-size:12px; }
 .meal-service small { margin-top:6px; }
 .school-data-source { padding-top:8px; color:#8996aa; font-size:10px; }
 
@@ -732,4 +740,6 @@ body[data-ui="portal"] .advertisement-slot { border-radius:5px; }
   .timetable-class-selector { width:100%; }
   .timetable-class-selector label { flex:1; }
   .timetable-class-selector select { width:100%; height:38px; }
+  .meal-editor-fields { grid-template-columns:1fr; }
+  .school-data-modal .meal-editor-fields textarea { min-height:100px; }
 }

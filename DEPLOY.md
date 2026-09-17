@@ -32,14 +32,14 @@ git push -u origin main
 4. Build command는 비워 두고, Publish directory는 `.`으로 둡니다. `netlify.toml`이 이 값을 이미 지정합니다.
 5. **Deploy site**를 누릅니다.
 
-### NEIS 교육청 API 설정
+### NEIS 교육청 API 설정(선택)
 
-급식과 반별 시간표를 자동으로 불러오려면 Netlify 사이트에서 **Project configuration → Environment variables**로 이동해 다음 값을 추가합니다.
+급식과 반별 시간표는 별도의 키가 없어도 NEIS 공개 API에서 자동으로 불러옵니다. 발급받은 키를 사용하려면 Netlify 사이트에서 **Project configuration → Environment variables**로 이동해 다음 값을 추가합니다.
 
 - Key: `NEIS_API_KEY`
 - Value: 나이스 교육정보 개방 포털에서 발급받은 32자리 인증키
 
-저장한 뒤 새 배포를 실행해야 함수에 적용됩니다. 로컬의 `api` 파일은 인증키 확인용이며 Git에 올라가지 않도록 `.gitignore`에 등록되어 있습니다. 인증키를 HTML이나 브라우저 JavaScript에 직접 넣으면 안 됩니다.
+키를 설정했다면 저장한 뒤 새 배포를 실행해야 함수에 적용됩니다. 키가 없을 때는 무인증 공개 요청을 사용하며, 호출 한도를 안정적으로 확보하려면 발급 키 등록을 권장합니다. 로컬의 `api` 파일은 인증키 확인용이며 Git에 올라가지 않도록 `.gitignore`에 등록되어 있습니다. 인증키를 HTML이나 브라우저 JavaScript에 직접 넣으면 안 됩니다.
 
 ## 이후 배포
 

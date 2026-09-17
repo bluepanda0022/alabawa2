@@ -138,7 +138,11 @@
             <p class="modal-kicker">ADMIN</p><h2 id="schoolDataTitle">급식 식단 등록</h2><p id="schoolDataDescription">날짜별로 식단을 직접 등록합니다.</p>
             <form id="schoolDataForm">
                 <label id="schoolDataDateField">날짜<input id="schoolDataDate" type="date" required></label>
-                <label id="schoolDataContentLabel">식단 내용<textarea id="schoolDataContent" maxlength="2000" required placeholder="예: 현미밥&#10;된장국&#10;닭갈비"></textarea></label>
+                <section class="meal-editor-fields" id="mealEditorFields" aria-label="식사별 식단 입력">
+                    <label>조식<textarea id="mealBreakfast" maxlength="1200" placeholder="조식 메뉴를 한 줄씩 입력하세요."></textarea></label>
+                    <label>중식<textarea id="mealLunch" maxlength="1200" placeholder="중식 메뉴를 한 줄씩 입력하세요."></textarea></label>
+                    <label>석식<textarea id="mealDinner" maxlength="1200" placeholder="석식 메뉴를 한 줄씩 입력하세요."></textarea></label>
+                </section>
                 <section class="timetable-grid-field" id="timetableGridField" hidden aria-label="시간표 입력">
                     <div class="timetable-target-field" id="timetableTargetField">
                         <label>학년<select id="timetableAdminGrade"><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select></label>
@@ -148,7 +152,10 @@
                     <div class="timetable-grid-editor" id="timetableGridEditor"></div>
                 </section>
                 <p class="auth-message" id="schoolDataMessage" aria-live="polite"></p>
-                <button type="submit" id="schoolDataSubmit">등록하기</button>
+                <div class="school-data-form-actions">
+                    <button class="school-data-remove" id="mealRemove" type="button" hidden>이 날짜 식단 삭제</button>
+                    <button type="submit" id="schoolDataSubmit">등록하기</button>
+                </div>
             </form>
         </section>
     </div>

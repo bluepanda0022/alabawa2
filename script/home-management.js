@@ -10,7 +10,12 @@ const modal = document.getElementById("schoolDataModal");
 const form = document.getElementById("schoolDataForm");
 const dateField = document.getElementById("schoolDataDateField");
 const dateInput = document.getElementById("schoolDataDate");
-const contentInput = document.getElementById("schoolDataContent");
+const mealEditorFields = document.getElementById("mealEditorFields");
+const mealInputs = {
+  breakfast: document.getElementById("mealBreakfast"),
+  lunch: document.getElementById("mealLunch"),
+  dinner: document.getElementById("mealDinner")
+};
 const message = document.getElementById("schoolDataMessage");
 const advertisementPreview = document.getElementById("advertisementPreview");
 const advertisementButton = document.getElementById("advertisementManageButton");
@@ -29,6 +34,7 @@ const timetableViewGrade = document.getElementById("timetableViewGrade");
 const timetableViewClass = document.getElementById("timetableViewClass");
 const timetableAdminGrade = document.getElementById("timetableAdminGrade");
 const timetableAdminClass = document.getElementById("timetableAdminClass");
+const mealRemoveButton = document.getElementById("mealRemove");
 const days = ["월", "화", "수", "목", "금"];
 const periods = [1, 2, 3, 4, 5, 6, 7];
 
@@ -91,22 +97,45 @@ function renderAdvertisement(data) {
   const description = document.createElement("small"); description.textContent = data.description || "";
   copy.append(label, title, description); content.append(copy); advertisementPreview.append(content);
 }
-function renderMeals(meals) {
+function renderMeals(meals, sourceLabel = "NEIS 교육청 API 제공") {
   mealPreview.replaceChildren();
-  meals.forEach((meal) => {
+  const mealsByType = new Map(meals.map((meal) => [meal.type, meal]));
+  ["조식", "중식", "석식"].forEach((type) => {
+    const meal = mealsByType.get(type) || { type, menu: "" };
     const section = document.createElement("section"); section.className = "meal-service";
-    const heading = document.createElement("strong"); heading.textContent = meal.type || "급식";
-    const menu = document.createElement("p"); menu.textContent = meal.menu || "메뉴 정보가 없습니다.";
-    const calories = document.createElement("small"); calories.textContent = meal.calories || "NEIS 교육청 제공";
-    section.append(heading, menu, calories); mealPreview.append(section);
+    const heading = document.createElement("strong"); heading.textContent = type;
+    const menu = document.createElement("p"); menu.textContent = meal.menu || "등록된 메뉴가 없습니다.";
+    if (!meal.menu) menu.className = "meal-empty";
+    section.append(heading, menu);
+    if (meal.calories) { const calories = document.createElement("small"); calories.textContent = meal.calories; section.append(calories); }
+    mealPreview.append(section);
   });
-  const source = document.createElement("small"); source.className = "school-data-source"; source.textContent = "NEIS 교육청 API 제공"; mealPreview.append(source);
+  const source = document.createElement("small"); source.className = "school-data-source"; source.textContent = sourceLabel; mealPreview.append(source);
+}
+function manualMeals(data = {}) {
+  return [
+    { type: "조식", menu: data.breakfast || "" },
+    { type: "중식", menu: data.lunch || data.menu || "" },
+    { type: "석식", menu: data.dinner || "" }
+  ].filter((meal) => meal.menu.trim());
+}
+function clearMealInputs() {
+  Object.values(mealInputs).forEach((input) => { input.value = ""; });
+}
+function fillMealInputs(data = {}) {
+  mealInputs.breakfast.value = data.breakfast || "";
+  mealInputs.lunch.value = data.lunch || data.menu || "";
+  mealInputs.dinner.value = data.dinner || "";
 }
 function subscribeManualMeal() {
   if (!db) return renderText(mealPreview, "", "오늘의 급식 정보가 없습니다.", "");
   onSnapshot(
     doc(db, "meals", localDate()),
-    (snapshot) => renderText(mealPreview, snapshot.exists() ? snapshot.data().menu : "", "오늘의 급식 정보가 없습니다.", "학교 직접 등록"),
+    (snapshot) => {
+      const meals = snapshot.exists() ? manualMeals(snapshot.data()) : [];
+      if (meals.length) renderMeals(meals, "학교 직접 등록");
+      else renderText(mealPreview, "", "오늘의 급식 정보가 없습니다.", "");
+    },
     () => renderText(mealPreview, "", "급식 정보를 불러오지 못했습니다.", "")
   );
 }
@@ -166,43 +195,49 @@ function collectTimetable() {
 }
 async function loadExistingContent() {
   if (!db || !isAdmin) return;
+  if (mode === "meal") mealRemoveButton.hidden = true;
   try {
     const requestedMode = mode;
+    const requestedDate = dateInput.value;
     const adminClass = selectedAdminClass();
     const requestedTimetableId = timetableId(adminClass.grade, adminClass.classNumber);
-    const reference = requestedMode === "meal" ? doc(db, "meals", dateInput.value) : doc(db, "timetables", requestedTimetableId);
+    const reference = requestedMode === "meal" ? doc(db, "meals", requestedDate) : doc(db, "timetables", requestedTimetableId);
     const snapshot = await getDoc(reference);
     if (requestedMode !== mode) return;
+    if (requestedMode === "meal" && dateInput.value !== requestedDate) return;
     if (requestedMode === "timetable") {
       const current = selectedAdminClass();
       if (timetableId(current.grade, current.classNumber) !== requestedTimetableId) return;
     }
-    if (requestedMode === "meal") contentInput.value = snapshot.exists() ? snapshot.data().menu || "" : "";
-    else { timetableSchedule = snapshot.exists() ? snapshot.data().schedule || {} : {}; renderTimetableEditor(); }
-  } catch { if (mode === "meal") contentInput.value = ""; else { timetableSchedule = {}; renderTimetableEditor(); } }
+    if (requestedMode === "meal") {
+      fillMealInputs(snapshot.exists() ? snapshot.data() : {});
+      mealRemoveButton.hidden = !snapshot.exists();
+    } else { timetableSchedule = snapshot.exists() ? snapshot.data().schedule || {} : {}; renderTimetableEditor(); }
+  } catch {
+    if (mode === "meal") { clearMealInputs(); mealRemoveButton.hidden = true; }
+    else { timetableSchedule = {}; renderTimetableEditor(); }
+  }
 }
 function openEditor(nextMode) {
   if (!isAdmin) return;
   mode = nextMode;
   const meal = mode === "meal";
   document.getElementById("schoolDataTitle").textContent = meal ? "급식 식단 등록" : "시간표 등록";
-  document.getElementById("schoolDataDescription").textContent = meal ? "날짜별로 식단을 직접 등록합니다." : "학년과 반을 선택해 시간표를 따로 등록합니다.";
-  document.getElementById("schoolDataContentLabel").firstChild.textContent = "식단 내용";
-  contentInput.placeholder = "예: 현미밥\n된장국\n닭갈비";
+  document.getElementById("schoolDataDescription").textContent = meal ? "날짜별 조식·중식·석식을 나누어 등록합니다." : "학년과 반을 선택해 시간표를 따로 등록합니다.";
   dateField.hidden = !meal;
   dateInput.required = meal;
-  document.getElementById("schoolDataContentLabel").hidden = !meal;
-  contentInput.required = meal;
+  mealEditorFields.hidden = !meal;
   timetableGridField.hidden = meal;
+  mealRemoveButton.hidden = true;
   dateInput.value = localDate();
-  contentInput.value = "";
+  clearMealInputs();
   if (!meal) {
     const viewerClass = selectedViewerClass();
     timetableAdminGrade.value = String(viewerClass.grade);
     timetableAdminClass.value = String(viewerClass.classNumber);
     timetableSchedule = {}; renderTimetableEditor();
   }
-  setMessage(""); toggle(true); (meal ? contentInput : timetableGridEditor.querySelector("input"))?.focus();
+  setMessage(""); toggle(true); (meal ? mealInputs.breakfast : timetableGridEditor.querySelector("input"))?.focus();
   loadExistingContent();
 }
 
@@ -214,6 +249,23 @@ dateInput.addEventListener("change", () => { if (mode === "meal") loadExistingCo
 timetableAdminGrade.addEventListener("change", () => { if (mode === "timetable") loadExistingContent(); });
 timetableAdminClass.addEventListener("change", () => {
   if (mode === "timetable") loadExistingContent();
+});
+mealRemoveButton.addEventListener("click", async () => {
+  if (!isAdmin || !db || mode !== "meal") return setMessage("관리자 계정으로만 삭제할 수 있습니다.");
+  const selectedDate = dateInput.value;
+  if (!selectedDate || !confirm(`${selectedDate}에 수동 등록한 식단을 삭제할까요?`)) return;
+  mealRemoveButton.disabled = true;
+  setMessage("삭제 중입니다.");
+  try {
+    await deleteDoc(doc(db, "meals", selectedDate));
+    clearMealInputs();
+    mealRemoveButton.hidden = true;
+    setMessage(`${selectedDate} 식단을 삭제했습니다.`, true);
+  } catch (error) {
+    setMessage(error.code === "permission-denied" ? "Firestore 관리자 규칙을 확인해주세요." : "식단을 삭제하지 못했습니다.");
+  } finally {
+    mealRemoveButton.disabled = false;
+  }
 });
 
 async function subscribeSelectedTimetable() {
@@ -275,15 +327,20 @@ document.getElementById("advertisementRemove").addEventListener("click", async (
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!isAdmin || !db) return setMessage("관리자 계정으로만 등록할 수 있습니다.");
-  const content = contentInput.value.trim();
+  const meals = {
+    breakfast: mealInputs.breakfast.value.trim(),
+    lunch: mealInputs.lunch.value.trim(),
+    dinner: mealInputs.dinner.value.trim()
+  };
   const schedule = mode === "timetable" ? collectTimetable() : null;
-  if (mode === "meal" && !content) return setMessage("내용을 입력해주세요.");
+  if (mode === "meal" && !Object.values(meals).some(Boolean)) return setMessage("조식·중식·석식 중 하나 이상 입력해주세요.");
   if (mode === "timetable" && !Object.keys(schedule).length) return setMessage("시간표에 과목을 하나 이상 입력해주세요.");
   const submit = document.getElementById("schoolDataSubmit");
   submit.disabled = true; setMessage("저장 중입니다.");
   try {
     if (mode === "meal") {
-      await setDoc(doc(db, "meals", dateInput.value), { menu: content, date: dateInput.value, updatedAt: serverTimestamp() }, { merge: true });
+      await setDoc(doc(db, "meals", dateInput.value), { ...meals, date: dateInput.value, updatedAt: serverTimestamp() });
+      mealRemoveButton.hidden = false;
     } else {
       const selected = selectedAdminClass();
       timetableAdminClass.value = String(selected.classNumber);
