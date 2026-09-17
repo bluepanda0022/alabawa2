@@ -705,6 +705,9 @@ body[data-ui="portal"] .advertisement-slot { border-radius:5px; }
 
 /* Class-specific timetable controls */
 .timetable-heading { justify-content:space-between; gap:12px; }
+.meal-heading { justify-content:space-between; gap:12px; }
+.meal-date-selector { display:flex; align-items:center; gap:5px; color:var(--muted); font-size:10px; font-weight:800; }
+.meal-date-selector input { width:132px; height:32px; padding:0 7px; border:1px solid #d9e2ef; border-radius:5px; background:#fff; color:#42516a; font-size:11px; font-weight:700; }
 .timetable-class-selector { display:flex; align-items:center; gap:6px; }
 .timetable-class-selector label { display:flex; align-items:center; gap:4px; color:var(--muted); font-size:10px; font-weight:800; }
 .timetable-class-selector select { height:32px; padding:0 24px 0 8px; border:1px solid #d9e2ef; border-radius:5px; background:#fff; color:#42516a; font-size:11px; font-weight:700; }
@@ -737,6 +740,9 @@ body[data-ui="portal"] .advertisement-slot { border-radius:5px; }
   .search-results-list { max-height:min(52dvh,480px); }
   .search-results-list>a { grid-template-columns:46px minmax(0,1fr) auto; min-height:68px; padding:11px 12px; }
   .timetable-heading { align-items:flex-start; flex-direction:column; }
+  .meal-heading { align-items:flex-start; flex-direction:column; }
+  .meal-date-selector { width:100%; }
+  .meal-date-selector input { min-width:0; width:100%; height:38px; }
   .timetable-class-selector { width:100%; }
   .timetable-class-selector label { flex:1; }
   .timetable-class-selector select { width:100%; height:38px; }

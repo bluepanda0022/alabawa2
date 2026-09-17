@@ -3,6 +3,7 @@ import { deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from "htt
 import { auth, configured, db } from "./firebase.js";
 
 const mealPreview = document.getElementById("mealPreview");
+const mealViewDate = document.getElementById("mealViewDate");
 const timetablePreview = document.getElementById("timetablePreview");
 const mealButton = document.getElementById("mealManageButton");
 const timetableButton = document.getElementById("timetableManageButton");
@@ -27,6 +28,8 @@ let timetableSchedule = {};
 let currentAdvertisement = null;
 let requestedAdminActionHandled = false;
 let unsubscribeTimetable = null;
+let unsubscribeMeal = null;
+let mealRequestId = 0;
 let timetableRequestId = 0;
 const timetableGridField = document.getElementById("timetableGridField");
 const timetableGridEditor = document.getElementById("timetableGridEditor");
@@ -97,7 +100,10 @@ function renderAdvertisement(data) {
   const description = document.createElement("small"); description.textContent = data.description || "";
   copy.append(label, title, description); content.append(copy); advertisementPreview.append(content);
 }
-function renderMeals(meals, sourceLabel = "NEIS 교육청 API 제공") {
+function displayDate(value) {
+  return `${value.slice(0, 4)}.${value.slice(4, 6)}.${value.slice(6, 8)}`;
+}
+function renderMeals(meals, sourceLabel = "NEIS 교육청 API 제공", date = apiDate()) {
   mealPreview.replaceChildren();
   const mealsByType = new Map(meals.map((meal) => [meal.type, meal]));
   ["조식", "중식", "석식"].forEach((type) => {
@@ -110,7 +116,7 @@ function renderMeals(meals, sourceLabel = "NEIS 교육청 API 제공") {
     if (meal.calories) { const calories = document.createElement("small"); calories.textContent = meal.calories; section.append(calories); }
     mealPreview.append(section);
   });
-  const source = document.createElement("small"); source.className = "school-data-source"; source.textContent = sourceLabel; mealPreview.append(source);
+  const source = document.createElement("small"); source.className = "school-data-source"; source.textContent = `${displayDate(date)} · ${sourceLabel}`; mealPreview.append(source);
 }
 function manualMeals(data = {}) {
   return [
@@ -127,28 +133,36 @@ function fillMealInputs(data = {}) {
   mealInputs.lunch.value = data.lunch || data.menu || "";
   mealInputs.dinner.value = data.dinner || "";
 }
-function subscribeManualMeal() {
-  if (!db) return renderText(mealPreview, "", "오늘의 급식 정보가 없습니다.", "");
-  onSnapshot(
-    doc(db, "meals", localDate()),
+function subscribeManualMeal(date, requestId) {
+  const emptyMessage = `${displayDate(apiDate(date))} NEIS에 등록된 식단이 없습니다.`;
+  if (!db) return renderText(mealPreview, "", emptyMessage, "", "다른 날짜를 선택해 확인해보세요.");
+  unsubscribeMeal = onSnapshot(
+    doc(db, "meals", date),
     (snapshot) => {
+      if (requestId !== mealRequestId) return;
       const meals = snapshot.exists() ? manualMeals(snapshot.data()) : [];
-      if (meals.length) renderMeals(meals, "학교 직접 등록");
-      else renderText(mealPreview, "", "오늘의 급식 정보가 없습니다.", "");
+      if (meals.length) renderMeals(meals, "학교 직접 등록", apiDate(date));
+      else renderText(mealPreview, "", emptyMessage, "", "다른 날짜를 선택해 확인해보세요.");
     },
     () => renderText(mealPreview, "", "급식 정보를 불러오지 못했습니다.", "")
   );
 }
 async function loadMeal() {
-  renderText(mealPreview, "", "오늘의 급식 정보를 불러오는 중입니다.", "", "NEIS 교육청 API 확인 중");
+  const date = mealViewDate.value || localDate();
+  const requestId = ++mealRequestId;
+  if (unsubscribeMeal) { unsubscribeMeal(); unsubscribeMeal = null; }
+  renderText(mealPreview, "", `${displayDate(apiDate(date))} 급식 정보를 불러오는 중입니다.`, "", "NEIS 교육청 API 확인 중");
   try {
-    const result = await fetch(`/.netlify/functions/neis?type=meal&date=${apiDate()}`, { headers: { Accept: "application/json" } });
+    const result = await fetch(`/.netlify/functions/neis?type=meal&date=${apiDate(date)}`, { headers: { Accept: "application/json" } });
     if (!result.ok) throw new Error("NEIS meal request failed");
     const data = await result.json();
-    if (Array.isArray(data.meals) && data.meals.length) return renderMeals(data.meals);
+    if (requestId !== mealRequestId) return;
+    if (Array.isArray(data.meals) && data.meals.length) return renderMeals(data.meals, "NEIS 교육청 API 제공", apiDate(date));
   } catch {}
-  subscribeManualMeal();
+  if (requestId === mealRequestId) subscribeManualMeal(date, requestId);
 }
+mealViewDate.value = localDate();
+mealViewDate.addEventListener("change", loadMeal);
 function renderTimetable(data) {
   const selected = selectedViewerClass();
   const schedule = data?.schedule;
