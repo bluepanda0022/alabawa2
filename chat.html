@@ -12,7 +12,7 @@
         <nav class="navigation" aria-label="주요 메뉴">
             <a class="nav-item" href="index.html">대학 정보</a><a class="nav-item" href="#">학과 검색</a><a class="nav-item" href="tolk/community.html">커뮤니티</a><a class="nav-item" href="notice.html">공지사항</a><a class="nav-item active" href="chat.html">익명 채팅</a>
         </nav>
-        <div class="header-tools"><a class="profile-button" href="index.html#profile" aria-label="프로필"><span aria-hidden="true"></span></a></div>
+        <div class="header-tools"><button class="profile-button" type="button" aria-label="프로필"><span aria-hidden="true"></span></button></div>
     </header>
     <main class="chat-main">
         <section class="chat-heading"><div><p class="section-label">OPEN ANONYMOUS CHAT</p><h1>익명 채팅</h1><p>방에서는 모두 익명으로 대화합니다. 서로를 존중해 주세요.</p></div><button class="write-post-button" id="createRoomButton" type="button">방 만들기</button></section>
@@ -21,12 +21,13 @@
             <section class="chat-window" aria-label="채팅 내용">
                 <header class="chat-window-head"><div><span id="chatRoomLabel">OPEN CHAT</span><h2 id="chatRoomTitle">채팅방을 선택하세요</h2><p id="chatRoomDescription">왼쪽 목록에서 대화할 방을 선택할 수 있습니다.</p><small id="chatRoomParticipants">현재 참여 0명</small></div><button id="deleteRoomButton" type="button" hidden>방 삭제</button></header>
                 <div id="chatMessages" class="chat-messages" aria-live="polite"><p class="chat-placeholder">채팅방을 선택하면 대화가 표시됩니다.</p></div>
-                <form id="chatForm" class="chat-form"><input id="chatInput" maxlength="500" autocomplete="off" placeholder="채팅방을 선택하세요" disabled required><button type="submit" disabled>전송</button></form>
+                <form id="chatForm" class="chat-form"><input id="chatInput" aria-label="채팅 메시지" maxlength="500" autocomplete="off" placeholder="채팅방을 선택하세요" disabled required><button type="submit" disabled>전송</button></form>
             </section>
         </section>
     </main>
     <footer class="site-footer"><p>© 2026 ALABWA. 학교 정보와 진학 정보를 함께 만드는 학생 프로젝트입니다.</p><nav aria-label="정책 안내"><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></nav></footer>
     <div class="community-overlay" id="roomModal" aria-hidden="true"><section class="post-modal room-modal" role="dialog" aria-modal="true" aria-labelledby="roomModalTitle"><div class="modal-top"><div><p>OPEN CHAT</p><h2 id="roomModalTitle">새 채팅방</h2></div><button id="roomModalClose" type="button" aria-label="채팅방 만들기 창 닫기">×</button></div><form id="roomForm"><label>방 이름<input id="roomTitle" maxlength="40" required placeholder="예: 야자 같이 할 사람"></label><label>방 소개 <small>(선택)</small><textarea id="roomDescription" maxlength="160" placeholder="대화 주제나 간단한 안내를 적어주세요."></textarea></label><p class="post-message" id="roomMessage" aria-live="polite"></p><button class="post-submit" type="submit">채팅방 만들기</button></form></section></div>
+    <script type="module" src="script/profile-shell.js"></script>
     <script type="module" src="script/chat.js"></script>
 </body>
 </html>

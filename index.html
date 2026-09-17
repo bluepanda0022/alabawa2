@@ -77,8 +77,9 @@
             </nav>
             </aside>
             </div>
-            <aside class="advertisement-slot" aria-label="관리자 광고 영역">
-                <b>ADVERTISEMENT</b><span>관리자 등록 광고 영역</span><small>정해진 규격의 광고가 이곳에 표시됩니다.</small>
+            <aside class="advertisement-slot" id="advertisementSlot" aria-label="광고 영역">
+                <div class="advertisement-preview" id="advertisementPreview"><b>ADVERTISEMENT</b><span>등록된 광고가 없습니다.</span><small>관리자가 광고를 등록하면 이곳에 표시됩니다.</small></div>
+                <button class="advertisement-manage" id="advertisementManageButton" type="button" hidden>광고 등록</button>
             </aside>
         </section>
     </main>
@@ -140,6 +141,20 @@
                 </section>
                 <p class="auth-message" id="schoolDataMessage" aria-live="polite"></p>
                 <button type="submit" id="schoolDataSubmit">등록하기</button>
+            </form>
+        </section>
+    </div>
+    <div class="login-overlay" id="advertisementModal" aria-hidden="true">
+        <section class="login-modal advertisement-modal" role="dialog" aria-modal="true" aria-labelledby="advertisementModalTitle">
+            <button id="advertisementClose" type="button" class="close-button" aria-label="광고 등록 창 닫기">×</button>
+            <p class="modal-kicker">ADMIN</p><h2 id="advertisementModalTitle">광고 등록</h2><p>제목과 설명을 입력하고 필요하면 이미지와 이동 주소를 추가하세요.</p>
+            <form id="advertisementForm">
+                <label>광고 제목<input id="advertisementTitle" maxlength="60" required placeholder="광고 제목"></label>
+                <label>간단한 설명<input id="advertisementDescription" maxlength="120" required placeholder="광고 설명"></label>
+                <label>이미지 HTTPS 주소 <small>(선택)</small><input id="advertisementImage" type="url" placeholder="https://example.com/banner.jpg"></label>
+                <label>이동 HTTPS 주소 <small>(선택)</small><input id="advertisementLink" type="url" placeholder="https://example.com"></label>
+                <p class="auth-message" id="advertisementMessage" aria-live="polite"></p>
+                <div class="advertisement-form-actions"><button class="advertisement-remove" id="advertisementRemove" type="button">광고 내리기</button><button type="submit">저장하기</button></div>
             </form>
         </section>
     </div>

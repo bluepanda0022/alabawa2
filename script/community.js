@@ -197,8 +197,7 @@ document.querySelectorAll("[data-category]").forEach((tab) => {
 
 writeButton.addEventListener("click", () => {
   if (!currentUser) {
-    sessionStorage.setItem("alabwa-return", "community");
-    location.href = "../index.html#login";
+    document.getElementById("profileButton")?.click();
     return;
   }
   togglePostModal(true);
@@ -293,8 +292,7 @@ postForm.addEventListener("submit", async (event) => {
 document.getElementById("commentForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentUser) {
-    sessionStorage.setItem("alabwa-return", "community");
-    location.href = "../index.html#login";
+    document.getElementById("profileButton")?.click();
     return;
   }
   if (!selectedPost) return;

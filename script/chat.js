@@ -48,13 +48,18 @@ function renderRooms() {
 }
 function renderMessages(items) {
   if (!items.length) { messages.innerHTML = '<p class="chat-placeholder">아직 대화가 없습니다.<br>첫 메시지를 남겨보세요.</p>'; return; }
-  messages.replaceChildren(...items.map((item) => {
+  const visibleItems = items.slice(-100);
+  const messageElements = visibleItems.map((item) => {
     const article = document.createElement("article"); article.className = "chat-message"; article.classList.toggle("mine", item.authorId === currentUser?.uid);
     const meta = document.createElement("div"); const alias = document.createElement("strong"); alias.textContent = item.alias || "익명"; const date = document.createElement("small"); date.textContent = formatDate(item.createdAt); meta.append(alias, date);
     const body = document.createElement("p"); body.textContent = item.body; article.append(meta, body);
     if (canDeleteMessage(item)) { const remove = document.createElement("button"); remove.type = "button"; remove.textContent = item.authorId === currentUser?.uid ? "삭제" : "관리자 삭제"; remove.addEventListener("click", async () => { if (!confirm("이 메시지를 삭제할까요?")) return; try { await deleteDoc(doc(db, "chatMessages", item.id)); } catch { alert("메시지를 삭제하지 못했습니다."); } }); article.append(remove); }
     return article;
-  }));
+  });
+  if (items.length > visibleItems.length) {
+    const limitNotice = document.createElement("p"); limitNotice.className = "chat-history-limit"; limitNotice.textContent = "최근 메시지 100개만 표시합니다.";
+    messages.replaceChildren(limitNotice, ...messageElements);
+  } else messages.replaceChildren(...messageElements);
   messages.scrollTop = messages.scrollHeight;
 }
 function openRoom(room) {
@@ -72,7 +77,7 @@ function openRoom(room) {
   }, () => { messages.innerHTML = '<p class="chat-placeholder">메시지를 불러올 수 없습니다.</p>'; });
 }
 
-document.getElementById("createRoomButton").addEventListener("click", () => { if (!currentUser) { location.href = "index.html#login"; return; } roomForm.reset(); setRoomMessage(""); toggleModal(true); document.getElementById("roomTitle").focus(); });
+document.getElementById("createRoomButton").addEventListener("click", () => { if (!currentUser) { document.getElementById("profileButton")?.click(); return; } roomForm.reset(); setRoomMessage(""); toggleModal(true); document.getElementById("roomTitle").focus(); });
 document.getElementById("roomModalClose").addEventListener("click", () => toggleModal(false));
 roomModal.addEventListener("click", (event) => { if (event.target === roomModal) toggleModal(false); });
 roomForm.addEventListener("submit", async (event) => {
@@ -83,7 +88,7 @@ roomForm.addEventListener("submit", async (event) => {
   finally { submit.disabled = false; }
 });
 chatForm.addEventListener("submit", async (event) => {
-  event.preventDefault(); if (!selectedRoom || !currentUser) { location.href = "index.html#login"; return; }
+  event.preventDefault(); if (!selectedRoom || !currentUser) { document.getElementById("profileButton")?.click(); return; }
   const body = chatInput.value.trim(); if (!body) return; sendButton.disabled = true;
   try { await addDoc(collection(db, "chatMessages"), { roomId: selectedRoom.id, authorId: currentUser.uid, alias: anonymousAlias(selectedRoom.id), body, createdAt: serverTimestamp() }); chatInput.value = ""; }
   catch (error) { alert(error.code === "permission-denied" ? "채팅방이 삭제되었거나 권한이 없습니다." : "전송하지 못했습니다."); }

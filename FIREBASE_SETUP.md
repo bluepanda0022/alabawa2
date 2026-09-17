@@ -16,6 +16,12 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function isOwner(userId) { return signedIn() && request.auth.uid == userId; }
+    function increasesOnlyViewCount() {
+      return signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount'])
+          && ((!resource.data.keys().hasAll(['viewCount']) && request.resource.data.viewCount == 1)
+              || (resource.data.keys().hasAll(['viewCount']) && request.resource.data.viewCount == resource.data.viewCount + 1));
+    }
 
     match /admins/{userId} { allow get: if isOwner(userId); }
     match /users/{userId} { allow get: if isOwner(userId); allow create, update, delete: if isOwner(userId); }
@@ -23,7 +29,7 @@ service cloud.firestore {
     match /posts/{postId} {
       allow read: if true;
       allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isAdmin() || (isOwner(resource.data.authorId) && request.resource.data.authorId == resource.data.authorId);
+      allow update: if increasesOnlyViewCount() || isAdmin() || (isOwner(resource.data.authorId) && request.resource.data.authorId == resource.data.authorId);
       allow delete: if isAdmin() || isOwner(resource.data.authorId);
     }
     match /comments/{commentId} {
@@ -35,10 +41,12 @@ service cloud.firestore {
     match /notices/{noticeId} {
       allow read: if true;
       allow create: if isAdmin() && request.resource.data.createdBy == request.auth.uid;
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() || increasesOnlyViewCount();
+      allow delete: if isAdmin();
     }
     match /meals/{date} { allow read: if true; allow create, update, delete: if isAdmin(); }
     match /timetables/{timetableId} { allow read: if true; allow create, update, delete: if isAdmin(); }
+    match /advertisements/{advertisementId} { allow read: if true; allow create, update, delete: if isAdmin(); }
     match /chatRooms/{roomId} {
       allow read: if true;
       allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
@@ -50,6 +58,13 @@ service cloud.firestore {
                     && exists(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId))
                     && request.resource.data.authorId == request.auth.uid;
       allow delete: if isAdmin() || isOwner(resource.data.authorId)
+                    || (exists(/databases/$(database)/documents/chatRooms/$(resource.data.roomId))
+                        && get(/databases/$(database)/documents/chatRooms/$(resource.data.roomId)).data.ownerId == request.auth.uid);
+    }
+    match /chatPresence/{presenceId} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAdmin() || isOwner(resource.data.userId)
                     || (exists(/databases/$(database)/documents/chatRooms/$(resource.data.roomId))
                         && get(/databases/$(database)/documents/chatRooms/$(resource.data.roomId)).data.ownerId == request.auth.uid);
     }
@@ -67,4 +82,4 @@ service cloud.firestore {
 
 이 문서는 위 규칙상 본인만 존재 여부를 읽을 수 있고, 웹사이트에서 새 관리자 문서를 만들 수는 없습니다. 해당 계정으로 로그인하면 공지사항 화면에 `공지 등록` 버튼이 나타납니다.
 
-관리자 계정은 메인 화면에서 급식 식단을 날짜별로, 시간표를 현재 적용본으로 직접 등록·수정할 수 있습니다.
+관리자 계정은 메인 화면에서 급식 식단, 시간표, 광고를 직접 등록·수정할 수 있습니다.

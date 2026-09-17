@@ -1,0 +1,53 @@
+const headerTools = document.querySelector(".header-tools");
+const oldProfile = headerTools?.querySelector(".profile-button");
+
+if (headerTools && oldProfile && !document.getElementById("profileButton")) {
+  const profileButton = document.createElement("button");
+  profileButton.className = "profile-button";
+  profileButton.id = "profileButton";
+  profileButton.type = "button";
+  profileButton.setAttribute("aria-label", "프로필");
+  profileButton.innerHTML = '<span aria-hidden="true"></span>';
+  oldProfile.replaceWith(profileButton);
+
+  headerTools.insertAdjacentHTML("beforeend", `
+    <section class="user-menu" id="userMenu" aria-label="사용자 메뉴" hidden>
+      <div class="user-summary"><span class="user-avatar" id="userInitial" aria-hidden="true">A</span><div><strong id="userName">ALABWA 사용자</strong><small id="userEmail"></small></div></div>
+      <button id="accountSettingsOpen" type="button">개인 설정</button>
+      <button id="logoutButton" type="button">로그아웃</button>
+    </section>`);
+
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="login-overlay" id="loginModal" aria-hidden="true">
+      <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+        <button id="loginClose" type="button" class="close-button" aria-label="로그인 창 닫기">×</button>
+        <h2 id="loginTitle">로그인</h2><p id="authDescription">ALABWA에 로그인해보세요.</p>
+        <form id="loginForm">
+          <label class="signup-only">이름<input id="displayName" autocomplete="name"></label>
+          <label>이메일<input id="loginId" type="email" autocomplete="email" required></label>
+          <label>비밀번호<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+          <label class="signup-only">비밀번호 확인<input id="passwordConfirm" type="password" autocomplete="new-password"></label>
+          <label class="signup-only consent-field"><input id="termsConsent" type="checkbox"> <a href="${location.pathname.includes("/tolk/") ? "../" : ""}terms.html" target="_blank">이용약관</a>에 동의합니다.</label>
+          <label class="signup-only consent-field"><input id="privacyConsent" type="checkbox"> <a href="${location.pathname.includes("/tolk/") ? "../" : ""}privacy.html" target="_blank">개인정보 수집·이용</a>에 동의합니다.</label>
+          <p class="auth-message" id="authMessage" aria-live="polite"></p><button type="submit" id="authSubmit">로그인</button>
+        </form>
+        <button class="auth-toggle" id="authToggle" type="button">회원가입</button>
+      </section>
+    </div>
+    <div class="login-overlay" id="accountModal" aria-hidden="true">
+      <section class="login-modal account-modal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+        <button id="accountClose" type="button" class="close-button" aria-label="개인 설정 창 닫기">×</button>
+        <h2 id="accountTitle">개인 설정</h2><p>프로필 정보와 화면 스타일을 관리할 수 있습니다.</p>
+        <form id="accountForm">
+          <label>이름<input id="accountDisplayName" autocomplete="name" maxlength="30" required></label>
+          <label>이메일<input id="accountEmail" type="email" disabled></label>
+          <label>자기소개<textarea id="accountBio" maxlength="160" placeholder="나를 짧게 소개해주세요."></textarea></label>
+          <label>화면 스타일<select id="accountUi"><option value="classic">UI 1 · 기본형</option><option value="portal">UI 2 · 포털형</option></select></label>
+          <p class="auth-message" id="accountMessage" aria-live="polite"></p><button type="submit">저장하기</button>
+        </form>
+        <section class="account-danger"><strong>회원 탈퇴</strong><p>계정과 본인이 작성한 게시글·댓글이 삭제되며 복구할 수 없습니다.</p><button id="withdrawOpen" type="button">회원 탈퇴하기</button><div id="withdrawPanel" hidden><label>현재 비밀번호<input id="withdrawPassword" type="password" autocomplete="current-password" placeholder="비밀번호 재확인"></label><button id="withdrawConfirm" type="button">탈퇴를 확정합니다</button><p class="auth-message" id="withdrawMessage" aria-live="polite"></p></div></section>
+      </section>
+    </div>`);
+
+  await import("./script.js");
+}

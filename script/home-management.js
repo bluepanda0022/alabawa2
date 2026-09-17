@@ -1,5 +1,5 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { auth, configured, db } from "./firebase.js";
 
 const mealPreview = document.getElementById("mealPreview");
@@ -12,9 +12,14 @@ const dateField = document.getElementById("schoolDataDateField");
 const dateInput = document.getElementById("schoolDataDate");
 const contentInput = document.getElementById("schoolDataContent");
 const message = document.getElementById("schoolDataMessage");
+const advertisementPreview = document.getElementById("advertisementPreview");
+const advertisementButton = document.getElementById("advertisementManageButton");
+const advertisementModal = document.getElementById("advertisementModal");
+const advertisementForm = document.getElementById("advertisementForm");
 let isAdmin = false;
 let mode = "meal";
 let timetableSchedule = {};
+let currentAdvertisement = null;
 const timetableGridField = document.getElementById("timetableGridField");
 const timetableGridEditor = document.getElementById("timetableGridEditor");
 const days = ["월", "화", "수", "목", "금"];
@@ -32,6 +37,35 @@ function renderText(target, text, empty, hint) {
   const body = document.createElement("p"); body.textContent = text || empty;
   const small = document.createElement("small"); small.textContent = text ? hint : "관리자가 등록하면 이곳에 표시됩니다.";
   target.append(body, small);
+}
+function httpsUrl(value) {
+  if (!value) return "";
+  const url = new URL(value);
+  if (url.protocol !== "https:") throw new Error("HTTPS 주소만 사용할 수 있습니다.");
+  return url.href;
+}
+function renderAdvertisement(data) {
+  currentAdvertisement = data;
+  advertisementPreview.replaceChildren();
+  if (!data) {
+    const label = document.createElement("b"); label.textContent = "ADVERTISEMENT";
+    const title = document.createElement("span"); title.textContent = "등록된 광고가 없습니다.";
+    const description = document.createElement("small"); description.textContent = "관리자가 광고를 등록하면 이곳에 표시됩니다.";
+    advertisementPreview.append(label, title, description);
+    return;
+  }
+  let linkUrl = ""; let imageUrl = "";
+  try { linkUrl = httpsUrl(data.linkUrl || ""); } catch {}
+  try { imageUrl = httpsUrl(data.imageUrl || ""); } catch {}
+  const content = linkUrl ? document.createElement("a") : document.createElement("div");
+  content.className = "advertisement-content";
+  if (linkUrl) { content.href = linkUrl; content.target = "_blank"; content.rel = "noopener sponsored"; }
+  if (imageUrl) { const image = document.createElement("img"); image.src = imageUrl; image.alt = ""; image.loading = "lazy"; content.append(image); }
+  const copy = document.createElement("div");
+  const label = document.createElement("b"); label.textContent = "ADVERTISEMENT";
+  const title = document.createElement("span"); title.textContent = data.title || "광고";
+  const description = document.createElement("small"); description.textContent = data.description || "";
+  copy.append(label, title, description); content.append(copy); advertisementPreview.append(content);
 }
 function renderTimetable(data) {
   const schedule = data?.schedule;
@@ -112,6 +146,36 @@ document.getElementById("schoolDataClose").addEventListener("click", () => toggl
 modal.addEventListener("click", (event) => { if (event.target === modal) toggle(false); });
 dateInput.addEventListener("change", () => { if (mode === "meal") loadExistingContent(); });
 
+advertisementButton.addEventListener("click", () => {
+  if (!isAdmin) return;
+  document.getElementById("advertisementTitle").value = currentAdvertisement?.title || "";
+  document.getElementById("advertisementDescription").value = currentAdvertisement?.description || "";
+  document.getElementById("advertisementImage").value = currentAdvertisement?.imageUrl || "";
+  document.getElementById("advertisementLink").value = currentAdvertisement?.linkUrl || "";
+  document.getElementById("advertisementMessage").textContent = "";
+  document.getElementById("advertisementRemove").hidden = !currentAdvertisement;
+  advertisementModal.classList.add("show"); advertisementModal.setAttribute("aria-hidden", "false");
+});
+document.getElementById("advertisementClose").addEventListener("click", () => { advertisementModal.classList.remove("show"); advertisementModal.setAttribute("aria-hidden", "true"); });
+advertisementModal.addEventListener("click", (event) => { if (event.target === advertisementModal) { advertisementModal.classList.remove("show"); advertisementModal.setAttribute("aria-hidden", "true"); } });
+advertisementForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = document.getElementById("advertisementMessage");
+  if (!isAdmin) { status.textContent = "관리자 계정으로만 저장할 수 있습니다."; return; }
+  try {
+    const imageUrl = httpsUrl(document.getElementById("advertisementImage").value.trim());
+    const linkUrl = httpsUrl(document.getElementById("advertisementLink").value.trim());
+    await setDoc(doc(db, "advertisements", "current"), { title: document.getElementById("advertisementTitle").value.trim(), description: document.getElementById("advertisementDescription").value.trim(), imageUrl, linkUrl, updatedAt: serverTimestamp() });
+    status.textContent = "광고를 저장했습니다."; status.classList.add("success");
+    setTimeout(() => { advertisementModal.classList.remove("show"); advertisementModal.setAttribute("aria-hidden", "true"); }, 350);
+  } catch (error) { status.textContent = error.code === "permission-denied" ? "Firestore 관리자 규칙을 확인해주세요." : (error.message || "광고 저장 중 오류가 발생했습니다."); status.classList.remove("success"); }
+});
+document.getElementById("advertisementRemove").addEventListener("click", async () => {
+  if (!isAdmin || !currentAdvertisement || !confirm("현재 광고를 내릴까요?")) return;
+  try { await deleteDoc(doc(db, "advertisements", "current")); advertisementModal.classList.remove("show"); advertisementModal.setAttribute("aria-hidden", "true"); }
+  catch { document.getElementById("advertisementMessage").textContent = "광고를 내리지 못했습니다."; }
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!isAdmin || !db) return setMessage("관리자 계정으로만 등록할 수 있습니다.");
@@ -138,9 +202,10 @@ if (!configured || !db) {
 } else {
   onSnapshot(doc(db, "meals", localDate()), (snapshot) => renderText(mealPreview, snapshot.exists() ? snapshot.data().menu : "", "오늘의 급식 정보가 없습니다.", "오늘의 식단"));
   onSnapshot(doc(db, "timetables", "current"), (snapshot) => renderTimetable(snapshot.exists() ? snapshot.data() : null));
+  onSnapshot(doc(db, "advertisements", "current"), (snapshot) => renderAdvertisement(snapshot.exists() ? snapshot.data() : null), () => renderAdvertisement(null));
   onAuthStateChanged(auth, async (user) => {
     isAdmin = false;
     if (user) { try { isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists(); } catch { isAdmin = false; } }
-    mealButton.hidden = !isAdmin; timetableButton.hidden = !isAdmin;
+    mealButton.hidden = !isAdmin; timetableButton.hidden = !isAdmin; advertisementButton.hidden = !isAdmin;
   });
 }

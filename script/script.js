@@ -124,7 +124,8 @@ document.getElementById("loginForm")?.addEventListener("submit", async (event) =
       notice("회원가입이 완료되었습니다.", true);
     } else { await signInWithEmailAndPassword(auth, email, password); notice("로그인되었습니다.", true); }
     event.target.reset();
-    setTimeout(() => { open(false); if (sessionStorage.getItem("alabwa-return") === "community") { sessionStorage.removeItem("alabwa-return"); location.href = "tolk/community.html"; } }, 600);
+    sessionStorage.removeItem("alabwa-return");
+    setTimeout(() => open(false), 600);
   } catch (error) {
     const errors = { "auth/email-already-in-use": "이미 가입된 이메일입니다.", "auth/invalid-credential": "이메일 또는 비밀번호가 올바르지 않습니다.", "auth/invalid-email": "올바른 이메일을 입력해주세요.", "auth/weak-password": "비밀번호는 6자 이상 입력해주세요.", "auth/operation-not-allowed": "Firebase에서 이메일 로그인을 활성화해주세요.", "auth/configuration-not-found": "Firebase Authentication 설정을 먼저 완료해주세요.", "auth/unauthorized-domain": "Netlify 도메인을 Firebase 허용 도메인에 추가해주세요." };
     notice(errors[error.code] || "인증 처리 중 오류가 발생했습니다.");
