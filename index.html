@@ -27,11 +27,15 @@
     </header>
 
     <main>
-        <section class="search-section" aria-label="대학 정보 검색">
+        <section class="search-section" aria-label="사이트 통합 검색">
             <div class="search-box">
-                <input id="searchInput" type="search" autocomplete="off" placeholder="검색하세요">
+                <input id="searchInput" type="search" autocomplete="off" enterkeyhint="search" placeholder="공지사항과 커뮤니티 글을 검색하세요">
                 <button id="searchButton" type="button">검색</button>
             </div>
+            <section class="search-results" id="searchResults" aria-label="검색 결과" aria-live="polite" hidden>
+                <div class="search-results-head"><strong id="searchResultsTitle">검색 결과</strong><button id="searchResultsClose" type="button" aria-label="검색 결과 닫기">×</button></div>
+                <div class="search-results-list" id="searchResultsList"></div>
+            </section>
         </section>
 
         <section class="dashboard-container" aria-labelledby="dashboard-title">
@@ -159,6 +163,7 @@
         </section>
     </div>
     <script type="module" src="script/script.js"></script>
+    <script type="module" src="script/home-search.js"></script>
     <script type="module" src="script/home-notices.js"></script>
     <script type="module" src="script/home-management.js"></script>
 </body>
