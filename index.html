@@ -50,12 +50,12 @@
                 <article class="info-card meal-card">
                     <div class="card-heading"><h2>급식 식단</h2></div>
                     <div class="meal-preview" id="mealPreview" aria-live="polite"><p>오늘의 급식 정보를 불러오는 중입니다.</p></div>
-                    <button class="card-link admin-card-action" id="mealManageButton" type="button" hidden>식단 등록</button>
+                    <button class="card-link admin-card-action" id="mealManageButton" type="button" hidden>수동 식단 등록</button>
                 </article>
                 <article class="info-card admissions-card">
-                    <div class="card-heading"><h2>시간표</h2></div>
+                    <div class="card-heading timetable-heading"><h2>시간표</h2><div class="timetable-class-selector" aria-label="내 학년과 반 선택"><label><span>학년</span><select id="timetableViewGrade"><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select></label><label><span>반</span><select id="timetableViewClass" aria-label="반 선택"><option value="1">1반</option><option value="2">2반</option><option value="3">3반</option><option value="4">4반</option><option value="5">5반</option><option value="6">6반</option><option value="7">7반</option></select></label></div></div>
                     <div class="timetable-preview" id="timetablePreview" aria-live="polite"><p>시간표를 불러오는 중입니다.</p></div>
-                    <button class="card-link admin-card-action" id="timetableManageButton" type="button" hidden>시간표 등록</button>
+                    <button class="card-link admin-card-action" id="timetableManageButton" type="button" hidden>수동 시간표 등록</button>
                 </article>
             </div>
             <aside class="portal-sidebar" aria-label="내 프로필 및 안내">
@@ -140,6 +140,10 @@
                 <label id="schoolDataDateField">날짜<input id="schoolDataDate" type="date" required></label>
                 <label id="schoolDataContentLabel">식단 내용<textarea id="schoolDataContent" maxlength="2000" required placeholder="예: 현미밥&#10;된장국&#10;닭갈비"></textarea></label>
                 <section class="timetable-grid-field" id="timetableGridField" hidden aria-label="시간표 입력">
+                    <div class="timetable-target-field" id="timetableTargetField">
+                        <label>학년<select id="timetableAdminGrade"><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select></label>
+                        <label>반<select id="timetableAdminClass" required><option value="1">1반</option><option value="2">2반</option><option value="3">3반</option><option value="4">4반</option><option value="5">5반</option><option value="6">6반</option><option value="7">7반</option></select></label>
+                    </div>
                     <strong>시간표</strong><small>과목을 등록할 요일과 교시 칸을 눌러 입력하세요.</small>
                     <div class="timetable-grid-editor" id="timetableGridEditor"></div>
                 </section>

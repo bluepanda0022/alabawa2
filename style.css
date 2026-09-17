@@ -703,6 +703,23 @@ body[data-ui="portal"] .advertisement-slot { border-radius:5px; }
 .search-empty strong { color:var(--ink); font-size:14px; }
 .search-empty p { margin-top:7px; line-height:1.6; }
 
+/* Class-specific timetable controls */
+.timetable-heading { justify-content:space-between; gap:12px; }
+.timetable-class-selector { display:flex; align-items:center; gap:6px; }
+.timetable-class-selector label { display:flex; align-items:center; gap:4px; color:var(--muted); font-size:10px; font-weight:800; }
+.timetable-class-selector select { height:32px; padding:0 24px 0 8px; border:1px solid #d9e2ef; border-radius:5px; background:#fff; color:#42516a; font-size:11px; font-weight:700; }
+.timetable-table caption { padding:0 0 8px; color:var(--blue-deep); font-size:12px; font-weight:900; text-align:left; }
+.timetable-target-field { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:8px; }
+.timetable-target-field label { display:grid; gap:7px; color:#46536b; font-size:13px; font-weight:700; }
+.timetable-target-field select { width:100%; height:46px; padding:0 12px; border:1px solid #dbe3ef; border-radius:7px; background:#fff; color:var(--ink); }
+.meal-preview { max-height:210px; overflow-y:auto; overscroll-behavior:contain; }
+.meal-service { padding:8px 0 11px; border-bottom:1px solid #edf0f5; }
+.meal-service:first-child { padding-top:0; }
+.meal-service strong { display:block; margin-bottom:6px; color:var(--blue-deep); font-size:12px; }
+.meal-service p { max-height:none; overflow:visible; white-space:pre-line; }
+.meal-service small { margin-top:6px; }
+.school-data-source { padding-top:8px; color:#8996aa; font-size:10px; }
+
 @media (max-width:900px), (hover:none) and (pointer:coarse) and (max-width:1024px) {
   .coming-soon-main { width:min(calc(100% - 28px),680px); min-height:calc(100dvh - 150px); padding:24px 0; }
   .coming-soon-card { padding:42px 20px; border-radius:8px; }
@@ -711,4 +728,8 @@ body[data-ui="portal"] .advertisement-slot { border-radius:5px; }
   .search-results { position:relative; top:auto; max-height:none; margin-top:8px; border-radius:8px; box-shadow:0 8px 22px rgba(27,42,72,.08); }
   .search-results-list { max-height:min(52dvh,480px); }
   .search-results-list>a { grid-template-columns:46px minmax(0,1fr) auto; min-height:68px; padding:11px 12px; }
+  .timetable-heading { align-items:flex-start; flex-direction:column; }
+  .timetable-class-selector { width:100%; }
+  .timetable-class-selector label { flex:1; }
+  .timetable-class-selector select { width:100%; height:38px; }
 }

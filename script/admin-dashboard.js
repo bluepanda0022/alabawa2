@@ -70,18 +70,20 @@ function renderRecent(targetId, documents, type) {
 }
 
 async function loadHomeStatus() {
-  const [meal, timetable, advertisement] = await Promise.all([
+  const [meal, timetables, advertisement] = await Promise.all([
     getDoc(doc(db, "meals", localDate())),
-    getDoc(doc(db, "timetables", "current")),
+    getDocs(collection(db, "timetables")),
     getDoc(doc(db, "advertisements", "current"))
   ]);
   const mealStatus = document.getElementById("adminMealStatus");
   const timetableStatus = document.getElementById("adminTimetableStatus");
   const advertisementStatus = document.getElementById("adminAdvertisementStatus");
+  const timetableCount = timetables.docs.filter((item) => /^g[1-3]-c[1-7]$/.test(item.id)).length;
   mealStatus.textContent = meal.exists() && meal.data().menu ? "등록됨" : "미등록";
-  timetableStatus.textContent = timetable.exists() && (timetable.data().schedule || timetable.data().content) ? "등록됨" : "미등록";
+  timetableStatus.textContent = timetableCount ? `${timetableCount}/21개 반 등록` : "미등록";
   advertisementStatus.textContent = advertisement.exists() ? "게시 중" : "미게시";
   [mealStatus, timetableStatus, advertisementStatus].forEach((element) => element.classList.toggle("missing", /미등록|미게시/.test(element.textContent)));
+  timetableStatus.classList.toggle("missing", timetableCount < 21);
 }
 
 async function loadDashboard() {

@@ -21,23 +21,46 @@ let mode = "meal";
 let timetableSchedule = {};
 let currentAdvertisement = null;
 let requestedAdminActionHandled = false;
+let unsubscribeTimetable = null;
+let timetableRequestId = 0;
 const timetableGridField = document.getElementById("timetableGridField");
 const timetableGridEditor = document.getElementById("timetableGridEditor");
+const timetableViewGrade = document.getElementById("timetableViewGrade");
+const timetableViewClass = document.getElementById("timetableViewClass");
+const timetableAdminGrade = document.getElementById("timetableAdminGrade");
+const timetableAdminClass = document.getElementById("timetableAdminClass");
 const days = ["월", "화", "수", "목", "금"];
 const periods = [1, 2, 3, 4, 5, 6, 7];
+
+function validClassNumber(value) {
+  const number = Number.parseInt(value, 10);
+  return Number.isInteger(number) && number >= 1 && number <= 7 ? number : 1;
+}
+function timetableId(grade, classNumber) { return `g${grade}-c${classNumber}`; }
+function selectedViewerClass() { return { grade: Number(timetableViewGrade.value), classNumber: validClassNumber(timetableViewClass.value) }; }
+function selectedAdminClass() { return { grade: Number(timetableAdminGrade.value), classNumber: validClassNumber(timetableAdminClass.value) }; }
+function restoreSelectedClass() {
+  const matched = (localStorage.getItem("alabwa-school-class") || "").match(/^(1|2|3)-([1-7])$/);
+  const grade = matched ? Number(matched[1]) : 1;
+  const classNumber = matched ? validClassNumber(matched[2]) : 1;
+  timetableViewGrade.value = String(grade);
+  timetableViewClass.value = String(classNumber);
+}
 
 function localDate() {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60000;
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
 }
+function apiDate(value = localDate()) { return value.replaceAll("-", ""); }
 function toggle(opened) { modal.classList.toggle("show", opened); modal.setAttribute("aria-hidden", String(!opened)); }
 function setMessage(text, success = false) { message.textContent = text; message.classList.toggle("success", success); }
-function renderText(target, text, empty, hint) {
+function renderText(target, text, empty, hint, emptyHint = "관리자가 등록하면 이곳에 표시됩니다.") {
   target.replaceChildren();
   const body = document.createElement("p"); body.textContent = text || empty;
-  const small = document.createElement("small"); small.textContent = text ? hint : "관리자가 등록하면 이곳에 표시됩니다.";
-  target.append(body, small);
+  const small = document.createElement("small"); small.textContent = text ? hint : emptyHint;
+  target.append(body);
+  if (small.textContent) target.append(small);
 }
 function httpsUrl(value) {
   if (!value) return "";
@@ -68,13 +91,44 @@ function renderAdvertisement(data) {
   const description = document.createElement("small"); description.textContent = data.description || "";
   copy.append(label, title, description); content.append(copy); advertisementPreview.append(content);
 }
+function renderMeals(meals) {
+  mealPreview.replaceChildren();
+  meals.forEach((meal) => {
+    const section = document.createElement("section"); section.className = "meal-service";
+    const heading = document.createElement("strong"); heading.textContent = meal.type || "급식";
+    const menu = document.createElement("p"); menu.textContent = meal.menu || "메뉴 정보가 없습니다.";
+    const calories = document.createElement("small"); calories.textContent = meal.calories || "NEIS 교육청 제공";
+    section.append(heading, menu, calories); mealPreview.append(section);
+  });
+  const source = document.createElement("small"); source.className = "school-data-source"; source.textContent = "NEIS 교육청 API 제공"; mealPreview.append(source);
+}
+function subscribeManualMeal() {
+  if (!db) return renderText(mealPreview, "", "오늘의 급식 정보가 없습니다.", "");
+  onSnapshot(
+    doc(db, "meals", localDate()),
+    (snapshot) => renderText(mealPreview, snapshot.exists() ? snapshot.data().menu : "", "오늘의 급식 정보가 없습니다.", "학교 직접 등록"),
+    () => renderText(mealPreview, "", "급식 정보를 불러오지 못했습니다.", "")
+  );
+}
+async function loadMeal() {
+  renderText(mealPreview, "", "오늘의 급식 정보를 불러오는 중입니다.", "", "NEIS 교육청 API 확인 중");
+  try {
+    const result = await fetch(`/.netlify/functions/neis?type=meal&date=${apiDate()}`, { headers: { Accept: "application/json" } });
+    if (!result.ok) throw new Error("NEIS meal request failed");
+    const data = await result.json();
+    if (Array.isArray(data.meals) && data.meals.length) return renderMeals(data.meals);
+  } catch {}
+  subscribeManualMeal();
+}
 function renderTimetable(data) {
+  const selected = selectedViewerClass();
   const schedule = data?.schedule;
   if (!schedule || !Object.keys(schedule).length) {
-    renderText(timetablePreview, data?.content || "", "등록된 시간표가 없습니다.", "현재 등록된 시간표");
+    renderText(timetablePreview, "", `${selected.grade}학년 ${selected.classNumber}반 시간표가 아직 등록되지 않았습니다.`, "");
     return;
   }
   const table = document.createElement("table"); table.className = "timetable-table";
+  const caption = document.createElement("caption"); caption.textContent = `${selected.grade}학년 ${selected.classNumber}반 · ${data?.source === "NEIS" ? "NEIS 교육청 제공" : "학교 직접 등록"}`; table.append(caption);
   const header = document.createElement("tr");
   ["교시", ...days].forEach((day) => { const cell = document.createElement("th"); cell.textContent = day; header.append(cell); });
   table.append(header);
@@ -114,9 +168,15 @@ async function loadExistingContent() {
   if (!db || !isAdmin) return;
   try {
     const requestedMode = mode;
-    const reference = requestedMode === "meal" ? doc(db, "meals", dateInput.value) : doc(db, "timetables", "current");
+    const adminClass = selectedAdminClass();
+    const requestedTimetableId = timetableId(adminClass.grade, adminClass.classNumber);
+    const reference = requestedMode === "meal" ? doc(db, "meals", dateInput.value) : doc(db, "timetables", requestedTimetableId);
     const snapshot = await getDoc(reference);
     if (requestedMode !== mode) return;
+    if (requestedMode === "timetable") {
+      const current = selectedAdminClass();
+      if (timetableId(current.grade, current.classNumber) !== requestedTimetableId) return;
+    }
     if (requestedMode === "meal") contentInput.value = snapshot.exists() ? snapshot.data().menu || "" : "";
     else { timetableSchedule = snapshot.exists() ? snapshot.data().schedule || {} : {}; renderTimetableEditor(); }
   } catch { if (mode === "meal") contentInput.value = ""; else { timetableSchedule = {}; renderTimetableEditor(); } }
@@ -126,7 +186,7 @@ function openEditor(nextMode) {
   mode = nextMode;
   const meal = mode === "meal";
   document.getElementById("schoolDataTitle").textContent = meal ? "급식 식단 등록" : "시간표 등록";
-  document.getElementById("schoolDataDescription").textContent = meal ? "날짜별로 식단을 직접 등록합니다." : "현재 적용할 시간표를 직접 등록합니다.";
+  document.getElementById("schoolDataDescription").textContent = meal ? "날짜별로 식단을 직접 등록합니다." : "학년과 반을 선택해 시간표를 따로 등록합니다.";
   document.getElementById("schoolDataContentLabel").firstChild.textContent = "식단 내용";
   contentInput.placeholder = "예: 현미밥\n된장국\n닭갈비";
   dateField.hidden = !meal;
@@ -136,7 +196,12 @@ function openEditor(nextMode) {
   timetableGridField.hidden = meal;
   dateInput.value = localDate();
   contentInput.value = "";
-  if (!meal) { timetableSchedule = {}; renderTimetableEditor(); }
+  if (!meal) {
+    const viewerClass = selectedViewerClass();
+    timetableAdminGrade.value = String(viewerClass.grade);
+    timetableAdminClass.value = String(viewerClass.classNumber);
+    timetableSchedule = {}; renderTimetableEditor();
+  }
   setMessage(""); toggle(true); (meal ? contentInput : timetableGridEditor.querySelector("input"))?.focus();
   loadExistingContent();
 }
@@ -146,6 +211,36 @@ timetableButton.addEventListener("click", () => openEditor("timetable"));
 document.getElementById("schoolDataClose").addEventListener("click", () => toggle(false));
 modal.addEventListener("click", (event) => { if (event.target === modal) toggle(false); });
 dateInput.addEventListener("change", () => { if (mode === "meal") loadExistingContent(); });
+timetableAdminGrade.addEventListener("change", () => { if (mode === "timetable") loadExistingContent(); });
+timetableAdminClass.addEventListener("change", () => {
+  if (mode === "timetable") loadExistingContent();
+});
+
+async function subscribeSelectedTimetable() {
+  const selected = selectedViewerClass();
+  const requestId = ++timetableRequestId;
+  timetableViewClass.value = String(selected.classNumber);
+  localStorage.setItem("alabwa-school-class", `${selected.grade}-${selected.classNumber}`);
+  if (unsubscribeTimetable) { unsubscribeTimetable(); unsubscribeTimetable = null; }
+  renderText(timetablePreview, "", `${selected.grade}학년 ${selected.classNumber}반 시간표를 불러오는 중입니다.`, "", "NEIS 교육청 API 확인 중");
+  try {
+    const params = new URLSearchParams({ type: "timetable", date: apiDate(), grade: String(selected.grade), classNumber: String(selected.classNumber) });
+    const result = await fetch(`/.netlify/functions/neis?${params}`, { headers: { Accept: "application/json" } });
+    if (!result.ok) throw new Error("NEIS timetable request failed");
+    const data = await result.json();
+    if (requestId !== timetableRequestId) return;
+    if (data.schedule && Object.keys(data.schedule).length) return renderTimetable(data);
+  } catch {}
+  if (requestId !== timetableRequestId) return;
+  if (!db) return renderTimetable(null);
+  unsubscribeTimetable = onSnapshot(
+    doc(db, "timetables", timetableId(selected.grade, selected.classNumber)),
+    (snapshot) => renderTimetable(snapshot.exists() ? snapshot.data() : null),
+    () => renderText(timetablePreview, "", "시간표를 불러오지 못했습니다.", "")
+  );
+}
+timetableViewGrade.addEventListener("change", subscribeSelectedTimetable);
+timetableViewClass.addEventListener("change", subscribeSelectedTimetable);
 
 advertisementButton.addEventListener("click", () => {
   if (!isAdmin) return;
@@ -190,19 +285,20 @@ form.addEventListener("submit", async (event) => {
     if (mode === "meal") {
       await setDoc(doc(db, "meals", dateInput.value), { menu: content, date: dateInput.value, updatedAt: serverTimestamp() }, { merge: true });
     } else {
-      await setDoc(doc(db, "timetables", "current"), { schedule, updatedAt: serverTimestamp() }, { merge: true });
+      const selected = selectedAdminClass();
+      timetableAdminClass.value = String(selected.classNumber);
+      await setDoc(doc(db, "timetables", timetableId(selected.grade, selected.classNumber)), { grade: selected.grade, classNumber: selected.classNumber, schedule, updatedAt: serverTimestamp() }, { merge: true });
     }
     setMessage("저장했습니다.", true); setTimeout(() => toggle(false), 350);
   } catch (error) { setMessage(error.code === "permission-denied" ? "Firestore 관리자 규칙을 확인해주세요." : "저장 중 오류가 발생했습니다."); }
   finally { submit.disabled = false; }
 });
 
-if (!configured || !db) {
-  renderText(mealPreview, "", "오늘의 급식 정보가 없습니다.", "");
-  renderText(timetablePreview, "", "등록된 시간표가 없습니다.", "");
-} else {
-  onSnapshot(doc(db, "meals", localDate()), (snapshot) => renderText(mealPreview, snapshot.exists() ? snapshot.data().menu : "", "오늘의 급식 정보가 없습니다.", "오늘의 식단"));
-  onSnapshot(doc(db, "timetables", "current"), (snapshot) => renderTimetable(snapshot.exists() ? snapshot.data() : null));
+restoreSelectedClass();
+loadMeal();
+subscribeSelectedTimetable();
+
+if (configured && db) {
   onSnapshot(doc(db, "advertisements", "current"), (snapshot) => renderAdvertisement(snapshot.exists() ? snapshot.data() : null), () => renderAdvertisement(null));
   onAuthStateChanged(auth, async (user) => {
     isAdmin = false;
