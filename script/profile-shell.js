@@ -32,6 +32,7 @@ if (headerTools && oldProfile && !document.getElementById("profileButton")) {
           <p class="auth-message" id="authMessage" aria-live="polite"></p><button type="submit" id="authSubmit">로그인</button>
         </form>
         <button class="auth-toggle" id="authToggle" type="button">회원가입</button>
+        <button class="auth-reset" id="passwordReset" type="button">비밀번호를 잊으셨나요?</button>
       </section>
     </div>
     <div class="login-overlay" id="accountModal" aria-hidden="true">

@@ -75,7 +75,7 @@
                 <div class="editor-label"><span>내용</span>
                     <div class="editor-shell">
                         <div class="editor-toolbar" role="toolbar" aria-label="글 서식">
-                            <select id="editorFont" aria-label="글꼴"><option value="inherit">기본 글꼴</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="'Noto Sans KR'">Noto Sans KR</option></select>
+                            <select id="editorFont" aria-label="글꼴"><option value="inherit">글꼴 선택</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Noto Sans KR">Noto Sans KR</option><option value="Courier New">Courier New</option></select>
                             <select id="editorSize" aria-label="글자 크기"><option value="3">기본 크기</option><option value="2">작게</option><option value="4">크게</option><option value="5">아주 크게</option></select>
                             <span class="toolbar-divider" aria-hidden="true"></span>
                             <button type="button" data-command="bold" aria-label="굵게"><b>B</b></button><button type="button" data-command="italic" aria-label="기울임"><i>I</i></button><button type="button" data-command="underline" aria-label="밑줄"><u>U</u></button>
@@ -101,7 +101,7 @@
         <section class="post-modal post-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
             <div class="modal-top">
                 <div><p id="detailCategory">COMMUNITY</p><h2 id="detailTitle"></h2></div>
-                <div class="detail-actions"><button class="delete-button" id="deletePostButton" type="button" hidden>삭제</button><button id="detailModalClose" type="button" aria-label="게시글 닫기">×</button></div>
+                <div class="detail-actions"><button class="edit-button" id="editPostButton" type="button" hidden>수정</button><button class="delete-button" id="deletePostButton" type="button" hidden>삭제</button><button id="detailModalClose" type="button" aria-label="게시글 닫기">×</button></div>
             </div>
             <p class="detail-meta" id="detailMeta"></p>
             <div class="detail-body" id="detailBody"></div>

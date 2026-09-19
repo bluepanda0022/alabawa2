@@ -1,7 +1,7 @@
 let auth = null;
 let db = null;
 let configured = false;
-let createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailAndPassword, signOut, updateProfile;
+let createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile;
 let collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where;
 
 const modal = document.getElementById("loginModal");
@@ -54,6 +54,8 @@ function setMode() {
   document.getElementById("loginTitle").textContent = signup ? "회원가입" : "로그인";
   document.getElementById("authSubmit").textContent = signup ? "회원가입" : "로그인";
   document.getElementById("authToggle").textContent = signup ? "로그인으로 돌아가기" : "회원가입";
+  const passwordReset = document.getElementById("passwordReset");
+  if (passwordReset) passwordReset.hidden = signup;
   notice("");
 }
 function renderUser(user) {
@@ -122,6 +124,21 @@ function handleProfileButton() {
 if (profileButton) profileButton.onclick = handleProfileButton;
 document.getElementById("loginClose")?.addEventListener("click", () => open(false));
 document.getElementById("authToggle")?.addEventListener("click", () => { signup = !signup; setMode(); });
+document.getElementById("passwordReset")?.addEventListener("click", async () => {
+  const email = document.getElementById("loginId")?.value.trim();
+  if (!email) return notice("이메일을 입력한 뒤 비밀번호 재설정을 눌러주세요.");
+  if (!configured || !auth || !sendPasswordResetEmail) return notice("Firebase 연결을 확인해주세요.");
+  try {
+    await sendPasswordResetEmail(auth, email);
+    notice("비밀번호 재설정 메일을 보냈습니다. 받은편지함을 확인해주세요.", true);
+  } catch (error) {
+    const errors = {
+      "auth/invalid-email": "올바른 이메일을 입력해주세요.",
+      "auth/too-many-requests": "요청이 너무 많습니다. 잠시 후 다시 시도해주세요."
+    };
+    notice(errors[error.code] || "재설정 메일을 보내지 못했습니다.");
+  }
+});
 document.getElementById("searchButton")?.addEventListener("click", () => document.getElementById("searchInput")?.focus());
 document.getElementById("accountClose")?.addEventListener("click", () => openAccount(false));
 document.getElementById("accountSettingsOpen")?.addEventListener("click", () => {
@@ -250,7 +267,7 @@ async function initializeFirebase() {
       import("https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js"),
       import("./firebase.js")
     ]);
-    ({ createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, signInWithEmailAndPassword, signOut, updateProfile } = authSdk);
+    ({ createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile } = authSdk);
     ({ collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } = firestoreSdk);
     ({ auth, db, configured } = firebase);
     if (auth) onAuthStateChanged(auth, async (user) => {
