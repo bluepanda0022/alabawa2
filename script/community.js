@@ -15,11 +15,126 @@ let activeCategory = "all";
 let currentUser = null;
 let posts = [];
 let selectedPost = null;
-let requestedPostHandled = false;
 let requestedWriteHandled = false;
 let unsubscribeComments = null;
 let isAdmin = false;
 let editingPostId = null;
+let unsubscribePost = null;
+let routeVersion = 0;
+let profileVersion = 0;
+let boardScroll = 0;
+const boardView = document.getElementById("communityBoardView");
+const readView = document.getElementById("communityReadView");
+const readStatus = document.getElementById("readStatus");
+const profileDialog = document.getElementById("authorProfileDialog");
+readView.append(detailModal);
+
+function postUrl(id) {
+  const url = new URL(location.href);
+  url.search = "";
+  url.hash = "";
+  if (id) url.searchParams.set("id", id);
+  return url;
+}
+
+function authorControl(item) {
+  const anonymous = Boolean(item.isAnonymous) || !item.authorId;
+  const control = document.createElement(anonymous ? "span" : "button");
+  control.className = "author-chip";
+  const avatar = document.createElement("span"); avatar.className = "author-avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.textContent = anonymous ? "?" : Array.from(displayName(item))[0];
+  const name = document.createElement("span"); name.textContent = displayName(item);
+  control.append(avatar, name);
+  if (!anonymous) {
+    control.type = "button";
+    control.setAttribute("aria-label", `${displayName(item)} 공개 프로필 보기`);
+    control.addEventListener("click", () => showAuthorProfile(item));
+  }
+  return control;
+}
+
+async function showAuthorProfile(author) {
+  if (author.isAnonymous || !author.authorId || !db) return;
+  const version = ++profileVersion;
+  document.getElementById("authorProfileName").textContent = displayName(author);
+  document.getElementById("authorProfileAvatar").textContent = Array.from(displayName(author))[0];
+  const status = document.getElementById("authorProfileStatus");
+  const target = document.getElementById("authorProfilePosts");
+  status.textContent = "공개 작성글을 불러오는 중입니다.";
+  target.replaceChildren();
+  if (!profileDialog.open) profileDialog.showModal();
+  try {
+    const snapshot = await getDocs(query(collection(db, "posts"), where("authorId", "==", author.authorId), where("isAnonymous", "==", false), limit(100)));
+    if (version !== profileVersion || !profileDialog.open) return;
+    const publicPosts = snapshot.docs.map((item) => ({ ...item.data(), id: item.id }))
+      .filter((post) => post.isAnonymous === false)
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    status.textContent = publicPosts.length ? `공개 글 ${publicPosts.length}개${publicPosts.length === 100 ? " · 최대 100개 표시" : ""}` : "아직 공개 작성글이 없습니다.";
+    publicPosts.forEach((post) => {
+      const link = document.createElement("a"); link.href = postUrl(post.id).href;
+      const title = document.createElement("strong"); title.textContent = post.title || "제목 없는 글";
+      const meta = document.createElement("small"); meta.textContent = `${categories[post.category] || "자유"} · ${formatDate(post.createdAt)}`;
+      link.append(title, meta);
+      link.addEventListener("click", (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault(); profileDialog.close(); openDetail(post);
+      });
+      target.append(link);
+    });
+  } catch { if (version === profileVersion) status.textContent = "공개 작성글을 불러오지 못했습니다. 잠시 후 다시 열어주세요."; }
+}
+profileDialog.addEventListener("close", () => { profileVersion++; });
+profileDialog.addEventListener("click", (event) => { if (event.target === profileDialog) profileDialog.close(); });
+
+function openDetail(post) {
+  if (!new URLSearchParams(location.search).has("id")) boardScroll = window.scrollY;
+  history.pushState(null, "", postUrl(post.id));
+  loadRoute();
+}
+
+function loadRoute() {
+  const version = ++routeVersion;
+  if (unsubscribePost) unsubscribePost();
+  if (unsubscribeComments) unsubscribeComments();
+  unsubscribePost = null; unsubscribeComments = null; selectedPost = null;
+  if (profileDialog.open) profileDialog.close();
+  togglePostModal(false);
+  const id = new URLSearchParams(location.search).get("id");
+  boardView.hidden = Boolean(id); readView.hidden = !id; detailModal.hidden = true;
+  document.body.classList.toggle("reading-post", Boolean(id));
+  document.title = "커뮤니티 | ALABWA";
+  if (!id) { window.scrollTo(0, boardScroll); return; }
+  readStatus.textContent = "게시글을 불러오는 중입니다.";
+  document.getElementById("sharePostButton").disabled = true;
+  window.scrollTo(0, 0);
+  if (!db) { readStatus.textContent = "게시글 연결을 확인할 수 없습니다. 잠시 후 다시 시도해주세요."; return; }
+  let first = true;
+  unsubscribePost = onSnapshot(doc(db, "posts", id), (snapshot) => {
+    if (version !== routeVersion) return;
+    if (!snapshot.exists()) {
+      detailModal.hidden = true; selectedPost = null;
+      document.getElementById("sharePostButton").disabled = true;
+      if (unsubscribeComments) unsubscribeComments();
+      unsubscribeComments = null;
+      readStatus.textContent = "삭제되었거나 존재하지 않는 게시글입니다.";
+      return;
+    }
+    readStatus.textContent = "";
+    document.getElementById("sharePostButton").disabled = false;
+    renderDetail({ ...snapshot.data(), id: snapshot.id });
+    if (first) { document.getElementById("detailTitle").focus({ preventScroll:true }); first = false; }
+  }, () => { if (version === routeVersion) readStatus.textContent = "게시글을 불러오지 못했습니다. 목록으로 돌아가 다시 시도해주세요."; });
+}
+window.addEventListener("popstate", loadRoute);
+document.getElementById("readBack").addEventListener("click", (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault(); closeDetail();
+});
+document.getElementById("sharePostButton").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(location.href); readStatus.textContent = "게시글 링크를 복사했습니다."; }
+  catch { readStatus.textContent = "주소창의 링크를 복사해 공유해주세요."; }
+});
 
 const allowedTags = new Set(["P", "DIV", "BR", "B", "STRONG", "I", "EM", "U", "UL", "OL", "LI", "BLOCKQUOTE", "TABLE", "THEAD", "TBODY", "TR", "TH", "TD", "FONT", "SPAN", "IMG"]);
 const allowedFonts = new Set(["Arial", "Georgia", "Noto Sans KR", "Courier New"]);
@@ -111,11 +226,8 @@ function setCommentMessage(text, success = false) {
 }
 
 function closeDetail() {
-  detailModal.classList.remove("show");
-  detailModal.setAttribute("aria-hidden", "true");
-  if (unsubscribeComments) unsubscribeComments();
-  unsubscribeComments = null;
-  selectedPost = null;
+  history.pushState(null, "", postUrl(null));
+  loadRoute();
 }
 
 function renderComments(comments) {
@@ -127,8 +239,7 @@ function renderComments(comments) {
   commentList.replaceChildren(...comments.map((comment) => {
     const item = document.createElement("article");
     item.className = "comment-item";
-    const author = document.createElement("strong");
-    author.textContent = displayName(comment);
+    const author = authorControl(comment);
     const created = document.createElement("small");
     created.textContent = formatDate(comment.createdAt);
     const body = document.createElement("p");
@@ -190,20 +301,26 @@ function renderComments(comments) {
   }));
 }
 
-function openDetail(post) {
+function renderDetail(post) {
+  const samePost = selectedPost?.id === post.id;
   selectedPost = post;
+  document.title = `${post.title || "게시글"} | ALABWA 커뮤니티`;
   document.getElementById("detailCategory").textContent = categories[post.category] || "자유";
   document.getElementById("detailTitle").textContent = post.title;
-  document.getElementById("detailMeta").textContent = `${displayName(post)} · ${formatDate(post.createdAt)} · 조회 ${post.viewCount || 0}`;
+  document.getElementById("detailAuthor").replaceChildren(authorControl(post));
+  document.getElementById("detailMeta").textContent = `${formatDate(post.createdAt)} · 조회 ${post.viewCount || 0}`;
   if (currentUser && !sessionStorage.getItem(`alabwa-post-view-${post.id}`)) { sessionStorage.setItem(`alabwa-post-view-${post.id}`, "1"); updateDoc(doc(db, "posts", post.id), { viewCount: increment(1) }).catch(() => {}); }
   setRichContent(document.getElementById("detailBody"), post);
   const canDeletePost = currentUser?.uid === post.authorId || isAdmin;
   document.getElementById("editPostButton").hidden = currentUser?.uid !== post.authorId;
   document.getElementById("deletePostButton").hidden = !canDeletePost;
   document.getElementById("deletePostButton").textContent = isAdmin && currentUser?.uid !== post.authorId ? "관리자 삭제" : "삭제";
+  detailModal.hidden = false;
+  if (samePost && unsubscribeComments) return;
   setCommentMessage("");
-  detailModal.classList.add("show");
-  detailModal.setAttribute("aria-hidden", "false");
+  commentList.replaceChildren();
+  document.getElementById("commentCount").textContent = "…";
+  document.getElementById("commentForm").reset();
   if (unsubscribeComments) unsubscribeComments();
   unsubscribeComments = onSnapshot(query(collection(db, "comments"), where("postId", "==", post.id)), (snapshot) => {
     const comments = snapshot.docs.map((document) => ({ id: document.id, ...document.data() }));
@@ -226,18 +343,20 @@ function renderPosts() {
     const category = document.createElement("span");
     category.className = "post-category";
     category.textContent = categories[post.category] || "자유";
-    const title = document.createElement("strong");
+    const title = document.createElement("a");
+    title.className = "post-title-link";
+    title.href = postUrl(post.id).href;
     title.textContent = post.title;
+    title.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault(); openDetail(post);
+    });
     const preview = document.createElement("p");
     preview.textContent = post.body || plainTextFromHtml(post.bodyHtml || "");
     const meta = document.createElement("small");
-    meta.textContent = `${displayName(post)} · ${formatDate(post.createdAt)} · 조회 ${post.viewCount || 0}`;
+    const stats = document.createElement("span"); stats.textContent = `${formatDate(post.createdAt)} · 조회 ${post.viewCount || 0}`;
+    meta.append(authorControl(post), stats);
     article.append(category, title, preview, meta);
-    article.tabIndex = 0;
-    article.setAttribute("role", "button");
-    article.setAttribute("aria-label", `${post.title} 게시글 보기`);
-    article.addEventListener("click", () => openDetail(post));
-    article.addEventListener("keydown", (event) => { if (event.key === "Enter") openDetail(post); });
     return article;
   }));
 }
@@ -270,8 +389,6 @@ writeButton.addEventListener("click", () => {
 
 document.getElementById("postModalClose").addEventListener("click", () => togglePostModal(false));
 postModal.addEventListener("click", (event) => { if (event.target === postModal) togglePostModal(false); });
-document.getElementById("detailModalClose").addEventListener("click", closeDetail);
-detailModal.addEventListener("click", (event) => { if (event.target === detailModal) closeDetail(); });
 document.getElementById("editPostButton").addEventListener("click", () => {
   if (!selectedPost || currentUser?.uid !== selectedPost.authorId) return;
   const post = selectedPost;
@@ -284,12 +401,13 @@ document.getElementById("deletePostButton").addEventListener("click", async () =
   if (!selectedPost || (!ownsPost && !isAdmin)) return;
   const message = isAdmin ? "관리자 권한으로 이 게시글과 댓글을 삭제할까요?" : "게시글을 삭제할까요? 댓글은 함께 삭제되지 않습니다.";
   if (!confirm(message)) return;
+  const postId = selectedPost.id;
   try {
     if (isAdmin) {
-      const commentSnapshot = await getDocs(query(collection(db, "comments"), where("postId", "==", selectedPost.id)));
+      const commentSnapshot = await getDocs(query(collection(db, "comments"), where("postId", "==", postId)));
       await Promise.all(commentSnapshot.docs.map((item) => deleteDoc(item.ref)));
     }
-    await deleteDoc(doc(db, "posts", selectedPost.id));
+    await deleteDoc(doc(db, "posts", postId));
     closeDetail();
   } catch { setCommentMessage("게시글 삭제 중 오류가 발생했습니다."); }
 });
@@ -351,6 +469,7 @@ postForm.addEventListener("submit", async (event) => {
   const bodyHtml = sanitizeRichHtml(richEditor.innerHTML);
   const hasMedia = bodyHtml.includes("<img");
   const body = plainTextFromHtml(bodyHtml) || (hasMedia ? "이미지" : "");
+  if (!document.getElementById("postTitle").value.trim()) return setMessage("제목을 입력해주세요.");
   if (!body) return setMessage("내용을 입력해주세요.");
   if (body.length > 3000) return setMessage("본문은 3,000자 이내로 입력해주세요.");
   const submit = postForm.querySelector("button[type=submit]");
@@ -366,22 +485,25 @@ postForm.addEventListener("submit", async (event) => {
       updatedAt: serverTimestamp()
     };
     const wasEditing = Boolean(editingPostId);
+    let savedPostId = editingPostId;
     if (wasEditing) {
       await updateDoc(doc(db, "posts", editingPostId), editableFields);
     } else {
-      await addDoc(collection(db, "posts"), {
+      const created = await addDoc(collection(db, "posts"), {
         ...editableFields,
         authorId: currentUser.uid,
         authorName: currentUser.displayName || "학생",
         viewCount: 0,
         createdAt: serverTimestamp()
       });
+      savedPostId = created.id;
     }
     postForm.reset();
     richEditor.innerHTML = "";
     editingPostId = null;
     setMessage(wasEditing ? "게시글을 수정했습니다." : "게시글을 등록했습니다.", true);
-    setTimeout(() => togglePostModal(false), 450);
+    togglePostModal(false);
+    openDetail({ id: savedPostId });
   } catch (error) {
     setMessage(error.code === "permission-denied" ? "Firestore 규칙을 확인해주세요." : "등록 중 오류가 발생했습니다.");
   } finally {
@@ -397,6 +519,7 @@ document.getElementById("commentForm").addEventListener("submit", async (event) 
   }
   if (!selectedPost) return;
   const input = document.getElementById("commentBody");
+  if (!input.value.trim()) return setCommentMessage("댓글 내용을 입력해주세요.");
   const submit = event.currentTarget.querySelector("button");
   submit.disabled = true;
   try {
@@ -429,7 +552,11 @@ if (!configured || !db) {
       catch { isAdmin = false; }
     }
     renderPosts();
-    if (selectedPost) openDetail(selectedPost);
+    if (selectedPost) {
+      if (unsubscribeComments) unsubscribeComments();
+      unsubscribeComments = null;
+      renderDetail(selectedPost);
+    }
     if (user && location.hash === "#write" && !requestedWriteHandled) {
       requestedWriteHandled = true;
       history.replaceState(null, "", `${location.pathname}${location.search}`);
@@ -440,15 +567,8 @@ if (!configured || !db) {
   onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(50)), (snapshot) => {
     posts = snapshot.docs.map((document) => ({ id: document.id, ...document.data() }));
     renderPosts();
-    if (!requestedPostHandled) {
-      const requestedId = new URLSearchParams(location.search).get("id");
-      const requestedPost = requestedId ? posts.find((post) => post.id === requestedId) : null;
-      if (requestedPost) {
-        requestedPostHandled = true;
-        openDetail(requestedPost);
-      }
-    }
   }, () => {
     postList.innerHTML = `<div class="empty-board"><div><strong>게시글을 불러올 수 없습니다</strong><p>Firestore 보안 규칙을 확인해주세요.</p></div></div>`;
   });
 }
+loadRoute();
