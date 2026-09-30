@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "node dev-server.mjs",
     "cf:dev": "npx wrangler pages dev .",
-    "cf:deploy": "npx wrangler pages deploy ."
+    "cf:deploy": "npx wrangler pages deploy .",
+    "deploy": "npm run cf:deploy"
   }
 }

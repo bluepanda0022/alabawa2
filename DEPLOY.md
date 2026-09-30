@@ -10,6 +10,8 @@ ALABWA는 HTML, CSS, JavaScript 정적 사이트이며 급식·시간표 조회�
 2. 빌드 설정은 **Build command 비움**, **Build output directory `.`**, **Root directory `/`**로 둡니다. 저장소 루트의 `wrangler.jsonc`가 Pages 설정과 Function 경로를 지정합니다.
 3. 배포가 끝나면 `https://프로젝트이름.pages.dev` 주소로 홈, 로그인, 급식, 시간표를 확인합니다.
 
+이미 저장소를 **Workers Builds**에 연결했다면 프로젝트의 **Settings → Builds → Deploy command**를 `npm run deploy`로 바꾸세요. 기본값인 `npx wrangler deploy`는 일반 Worker를 배포하려고 하므로 이 Pages 프로젝트에는 맞지 않습니다. **Build command**는 비워 둡니다. 로그에 `wrangler pages deploy should be used`가 보였다면 이 설정을 고치는 게 해결 방법입니다.
+
 ### NEIS 인증키 설정
 
 키가 없다면 NEIS 공개 요청을 사용하므로 이 단계는 건너뛸 수 있습니다. 키를 발급받았다면 Cloudflare에서 Pages 프로젝트를 열고 **Settings → Variables and Secrets → Add**에서 다음 항목을 추가한 뒤 새 배포를 합니다.
@@ -32,7 +34,7 @@ Firebase Console의 **Authentication → Settings → Authorized domains**에 Cl
 GitHub 연결 방식은 `main`에 push할 때 자동 배포됩니다. 프로젝트를 Cloudflare에 먼저 만들고 Wrangler로 직접 배포하도록 설정한 경우 다음 명령을 사용할 수 있습니다.
 
 ```bash
-npm run cf:deploy
+npm run deploy
 ```
 
 로그인이 필요하면 `npx wrangler login`을 먼저 실행합니다.
