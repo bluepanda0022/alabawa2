@@ -2,6 +2,8 @@
   "name": "alabwa",
   "private": true,
   "scripts": {
-    "dev": "node dev-server.mjs"
+    "dev": "node dev-server.mjs",
+    "cf:dev": "npx wrangler pages dev .",
+    "cf:deploy": "npx wrangler pages deploy ."
   }
 }

@@ -153,7 +153,7 @@ async function loadMeal() {
   if (unsubscribeMeal) { unsubscribeMeal(); unsubscribeMeal = null; }
   renderText(mealPreview, "", `${displayDate(apiDate(date))} 급식 정보를 불러오는 중입니다.`, "", "NEIS 교육청 API 확인 중");
   try {
-    const result = await fetch(`/.netlify/functions/neis?type=meal&date=${apiDate(date)}`, { headers: { Accept: "application/json" } });
+    const result = await fetch(`/api/neis?type=meal&date=${apiDate(date)}`, { headers: { Accept: "application/json" } });
     if (!result.ok) throw new Error("NEIS meal request failed");
     const data = await result.json();
     if (requestId !== mealRequestId) return;
@@ -291,7 +291,7 @@ async function subscribeSelectedTimetable() {
   renderText(timetablePreview, "", `${selected.grade}학년 ${selected.classNumber}반 시간표를 불러오는 중입니다.`, "", "NEIS 교육청 API 확인 중");
   try {
     const params = new URLSearchParams({ type: "timetable", date: apiDate(), grade: String(selected.grade), classNumber: String(selected.classNumber) });
-    const result = await fetch(`/.netlify/functions/neis?${params}`, { headers: { Accept: "application/json" } });
+    const result = await fetch(`/api/neis?${params}`, { headers: { Accept: "application/json" } });
     if (!result.ok) throw new Error("NEIS timetable request failed");
     const data = await result.json();
     if (requestId !== timetableRequestId) return;

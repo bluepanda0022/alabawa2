@@ -4,6 +4,11 @@
 [functions]
   directory = "netlify/functions"
 
+[[redirects]]
+  from = "/api/neis"
+  to = "/.netlify/functions/neis"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
