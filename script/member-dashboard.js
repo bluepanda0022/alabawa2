@@ -87,6 +87,7 @@ async function loadMemberData(user) {
 
 document.getElementById("memberLoginButton").addEventListener("click", () => document.getElementById("profileButton")?.click());
 document.getElementById("memberSettingsButton").addEventListener("click", () => document.getElementById("accountSettingsOpen")?.click());
+document.getElementById("memberLogoutButton").addEventListener("click", () => document.getElementById("logoutButton")?.click());
 
 if (!configured || !auth || !db) {
   showState("denied");

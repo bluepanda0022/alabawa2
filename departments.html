@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>학과 검색 | ALABWA</title>
+    <title>대학·학과 검색 | ALABWA</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body data-ui="classic">
@@ -19,16 +19,59 @@
         <div class="header-tools"><button class="profile-button" type="button" aria-label="프로필"><span aria-hidden="true"></span></button></div>
     </header>
 
-    <main class="coming-soon-main">
-        <section class="coming-soon-card">
-            <span class="coming-soon-label">COMING SOON</span>
-            <h1>학과 검색은 개발 중입니다</h1>
-            <p>대학 학과 정보와 입시 자료를 정확하게 제공할 수 있도록 준비하고 있습니다.</p>
-            <div><a href="index.html">홈으로 돌아가기</a><a href="tolk/community.html">커뮤니티 보기</a></div>
+    <main class="department-main">
+        <section class="department-hero" aria-labelledby="departmentTitle">
+            <span>DEPARTMENT FINDER</span>
+            <h1 id="departmentTitle">나에게 맞는 학과부터 찾아보세요</h1>
+            <p>대학·단과대학·학과·세부 전공을 검색하고 여러 대학의 유사 학과를 비교할 수 있습니다.</p>
+            <dl class="department-summary" aria-label="등록 정보 요약">
+                <div><dt id="universityCount">13</dt><dd>대학</dd></div>
+                <div><dt id="departmentCount">891</dt><dd>학과 정보</dd></div>
+                <div><dt id="collegeCount">-</dt><dd>단과대학</dd></div>
+            </dl>
+        </section>
+
+        <section class="department-browser" aria-labelledby="departmentSearchTitle">
+            <div class="department-section-heading">
+                <div><span>학과 찾기</span><h2 id="departmentSearchTitle">관심 학과를 검색해보세요</h2></div>
+                <p id="departmentResultCount" aria-live="polite"></p>
+            </div>
+            <div class="department-topic-list" id="departmentTopicList" aria-label="추천 학과 검색어"></div>
+            <form class="department-filters" id="departmentSearchForm" role="search">
+                <label class="department-keyword-field"><span class="visually-hidden">검색어</span><input id="departmentKeyword" type="search" autocomplete="off" placeholder="대학, 단과대학, 학과 또는 전공 검색"></label>
+                <label><span class="visually-hidden">대학 선택</span><select id="universityFilter"><option value="">전체 대학</option></select></label>
+                <label><span class="visually-hidden">단과대학 선택</span><select id="collegeFilter"><option value="">전체 단과대학</option></select></label>
+                <button type="submit">검색</button>
+                <button class="department-reset" id="departmentReset" type="button">초기화</button>
+            </form>
+            <div class="department-active-school" id="departmentActiveSchool" hidden></div>
+            <div class="department-results" id="departmentResults"></div>
+            <button class="department-more" id="departmentMore" type="button" hidden>학과 더 보기</button>
+        </section>
+
+        <section class="university-life-section" id="universityLifeSection" aria-labelledby="universityLifeTitle">
+            <div class="department-section-heading">
+                <div><span>대학 비교 정보</span><h2 id="universityLifeTitle">학과와 함께 살펴볼 대학 생활</h2></div>
+                <p>대학 카드를 선택하면 해당 대학의 학과 목록으로 이동합니다.</p>
+            </div>
+            <div class="university-life-grid" id="universityLifeGrid"></div>
         </section>
     </main>
 
+    <dialog class="department-detail-dialog" id="departmentDetail" aria-labelledby="departmentDetailTitle">
+        <button class="department-detail-close" id="departmentDetailClose" type="button" aria-label="학과 상세 정보 닫기">×</button>
+        <span class="department-detail-label">DEPARTMENT</span>
+        <h2 id="departmentDetailTitle"></h2>
+        <p id="departmentDetailUniversity"></p>
+        <dl id="departmentDetailInfo"></dl>
+        <div class="department-detail-actions">
+            <button id="compareDepartment" type="button">같은 학과 비교</button>
+            <button id="viewUniversityLife" type="button">대학 생활 정보</button>
+        </div>
+    </dialog>
+
     <footer class="site-footer"><p>© 2026 ALABWA. 학교 정보와 진학 정보를 함께 만드는 학생 프로젝트입니다.</p><nav aria-label="정책 안내"><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a></nav></footer>
     <script type="module" src="script/profile-shell.js"></script>
+    <script type="module" src="script/departments.js"></script>
 </body>
 </html>

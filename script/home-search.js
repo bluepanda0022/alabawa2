@@ -1,5 +1,6 @@
 import { collection, getDocs, limit, orderBy, query } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 import { configured, db } from "./firebase.js";
+import { departmentData } from "./departments-data.js";
 
 const input = document.getElementById("searchInput");
 const button = document.getElementById("searchButton");
@@ -10,11 +11,18 @@ let cachedDocuments = null;
 
 const serviceItems = [
   { type: "메뉴", title: "홈", description: "학교 공지, 급식 식단과 시간표를 확인합니다.", href: "index.html", keywords: "홈 메인 학교 급식 식단 시간표" },
-  { type: "메뉴", title: "학과 검색", description: "현재 개발 중인 대학 학과 검색 기능입니다.", href: "departments.html", keywords: "학과 대학 전공 입시 입결" },
+  { type: "메뉴", title: "대학·학과 검색", description: "13개 대학의 학과와 아침밥, 학식, 기숙사 정보를 확인합니다.", href: "departments.html", keywords: "학과 대학 전공 입시 입결 아침밥 학식 기숙사" },
   { type: "메뉴", title: "커뮤니티", description: "학교 생활과 진학 이야기를 나눕니다.", href: "tolk/community.html", keywords: "커뮤니티 게시판 글쓰기 학교 이야기" },
   { type: "메뉴", title: "공지사항", description: "학교와 서비스의 주요 공지를 확인합니다.", href: "notice.html", keywords: "공지 공지사항 학교 알림" },
   { type: "메뉴", title: "익명 채팅", description: "회원들이 만든 방에서 익명으로 대화합니다.", href: "chat.html", keywords: "익명 채팅 대화 채팅방" }
 ];
+const departmentItems = departmentData.flatMap(({ university, departments }) => departments.map(([campus, college, type, department, major]) => ({
+  type: "학과",
+  title: department,
+  description: `${university} · ${college}${major ? ` · ${major}` : ""}`,
+  href: `departments.html?university=${encodeURIComponent(university)}&q=${encodeURIComponent(department)}`,
+  keywords: `${university} ${campus} ${college} ${type} ${major}`
+})));
 
 function normalize(value) {
   return String(value || "").normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/\s+/g, " ").trim();
@@ -89,12 +97,12 @@ async function search() {
   button.textContent = "검색 중";
   panel.hidden = false;
   title.textContent = "검색 중입니다";
-  list.innerHTML = '<p class="search-loading">공지사항과 게시글을 확인하고 있습니다.</p>';
+  list.innerHTML = '<p class="search-loading">학과, 공지사항과 게시글을 확인하고 있습니다.</p>';
   let documents = [];
   let loadFailed = false;
   try { documents = await loadDocuments(); }
   catch { loadFailed = true; cachedDocuments = null; }
-  const results = [...serviceItems, ...documents]
+  const results = [...serviceItems, ...departmentItems, ...documents]
     .filter((item) => matches(item, words))
     .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
   renderResults(keyword, results, loadFailed);
