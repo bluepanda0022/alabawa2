@@ -27,8 +27,8 @@ if (headerTools && oldProfile && !document.getElementById("profileButton")) {
           <label>이메일<input id="loginId" type="email" autocomplete="email" required></label>
           <label>비밀번호<input id="loginPassword" type="password" autocomplete="current-password" required></label>
           <label class="signup-only">비밀번호 확인<input id="passwordConfirm" type="password" autocomplete="new-password"></label>
-          <label class="signup-only consent-field"><input id="termsConsent" type="checkbox"> <a href="${location.pathname.includes("/tolk/") ? "../" : ""}terms.html" target="_blank">이용약관</a>에 동의합니다.</label>
-          <label class="signup-only consent-field"><input id="privacyConsent" type="checkbox"> <a href="${location.pathname.includes("/tolk/") ? "../" : ""}privacy.html" target="_blank">개인정보 수집·이용</a>에 동의합니다.</label>
+          <label class="signup-only consent-field"><input id="termsConsent" type="checkbox"><span><a href="${location.pathname.includes("/tolk/") ? "../" : ""}terms.html" target="_blank">이용약관</a>에 동의합니다.</span></label>
+          <label class="signup-only consent-field"><input id="privacyConsent" type="checkbox"><span><a href="${location.pathname.includes("/tolk/") ? "../" : ""}privacy.html" target="_blank">개인정보 수집·이용</a>에 동의합니다.</span></label>
           <p class="auth-message" id="authMessage" aria-live="polite"></p><button type="submit" id="authSubmit">로그인</button>
         </form>
         <div class="google-auth-section"><span class="auth-divider">또는</span><button class="google-auth-button" id="googleLoginButton" type="button"><span class="google-mark" aria-hidden="true">G</span>Google로 로그인</button><label class="google-consent"><input id="googleConsent" type="checkbox"> <span>Google 로그인·가입 시 <a href="${location.pathname.includes("/tolk/") ? "../" : ""}terms.html" target="_blank">이용약관</a>과 <a href="${location.pathname.includes("/tolk/") ? "../" : ""}privacy.html" target="_blank">개인정보 처리방침</a>에 동의합니다.</span></label><small>기존 회원은 이메일로 로그인한 뒤 개인 설정에서 Google 계정을 연동해주세요.</small></div>
