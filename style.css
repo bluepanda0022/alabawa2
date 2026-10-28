@@ -1086,3 +1086,19 @@ body[data-ui="portal"] .site-header .logo img { width:243px; height:243px; }
 .account-provider .provider-message { min-height:0; margin:0; text-align:left; font-size:11px; line-height:1.6; overflow-wrap:anywhere; }
 .account-provider .provider-message:empty { display:none; }
 @media(max-width:600px) { .account-provider { padding:16px; } .provider-heading { gap:9px; } .provider-badge { font-size:9px; } }
+
+/* Keep the home notice card compact when the meal card has much more content. */
+body[data-ui] .card-section>.school-card { min-height:0; align-self:start; }
+body[data-ui] .school-card .notice-preview {
+  flex:0 0 auto;
+  min-height:0;
+  gap:0;
+  margin:14px 0 0;
+  padding-top:6px;
+  align-content:start;
+}
+body[data-ui] .school-card .notice-preview-item { min-height:44px; padding:8px 0; border-bottom:1px solid var(--line); }
+body[data-ui] .school-card .notice-preview-item:last-child { border-bottom:0; }
+body[data-ui] .school-card .notice-preview>p { padding-top:8px; }
+body[data-ui] .school-card .notice-preview>small { margin-top:5px; }
+body[data-ui] .school-card .card-link { margin-top:14px; }
