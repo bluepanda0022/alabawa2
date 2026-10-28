@@ -58,6 +58,14 @@
         </section>
     </main>
 
+    <dialog class="department-detail-dialog department-incomplete-dialog" id="departmentIncompleteNotice" aria-labelledby="departmentIncompleteTitle" aria-describedby="departmentIncompleteDescription">
+        <button class="department-detail-close" id="departmentIncompleteClose" type="button" aria-label="안내 창 닫기">×</button>
+        <span class="department-detail-label">서비스 안내</span>
+        <h2 id="departmentIncompleteTitle">학과 검색 기능은 아직 미완성입니다</h2>
+        <p id="departmentIncompleteDescription">현재 제공되는 대학·학과 정보는 참고용이며, 일부 내용이 누락되거나 최신 정보와 다를 수 있습니다. 정확한 내용은 각 대학 공식 홈페이지에서 확인해 주세요.</p>
+        <button class="department-incomplete-confirm" id="departmentIncompleteConfirm" type="button">확인하고 둘러보기</button>
+    </dialog>
+
     <dialog class="department-detail-dialog" id="departmentDetail" aria-labelledby="departmentDetailTitle">
         <button class="department-detail-close" id="departmentDetailClose" type="button" aria-label="학과 상세 정보 닫기">×</button>
         <span class="department-detail-label">DEPARTMENT</span>

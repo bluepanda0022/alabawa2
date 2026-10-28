@@ -757,6 +757,12 @@ body[data-ui="portal"] .advertisement-slot { border-radius:5px; }
 .department-official-link { grid-column:1 / -1; min-height:44px; display:grid; place-items:center; border:1px solid #ccd7e9; border-radius:7px; background:#f5f8fd; color:var(--blue-deep); font-size:12px; font-weight:800; text-decoration:none; }
 .department-official-link:hover { background:#e9f0fb; }
 .department-official-link:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+.department-incomplete-dialog { width:min(470px,calc(100% - 32px)); }
+.department-incomplete-dialog h2 { padding-right:24px; font-size:22px; line-height:1.35; }
+.department-incomplete-dialog>p { margin-top:16px; color:#59677e; font-size:13px; line-height:1.75; }
+.department-incomplete-confirm { width:100%; min-height:46px; margin-top:25px; border-radius:7px; background:var(--blue); color:#fff; font-size:13px; font-weight:800; }
+.department-incomplete-confirm:hover { background:var(--blue-deep); }
+.department-incomplete-confirm:focus-visible { outline:2px solid var(--blue-deep); outline-offset:2px; }
 
 @media (max-width:900px) {
   .department-main { width:min(100% - 28px,680px); padding:24px 0 48px; }
