@@ -1006,3 +1006,49 @@ button.author-chip:hover { background:#edf3ff; color:var(--blue); }
   .community-article .detail-body { min-height:200px; padding:26px 0; }
   .community-article .comment-form input { font-size:16px; }
 }
+
+/* The logo artwork is a square canvas with the wordmark only in its centre.
+   Crop the empty canvas so it cannot stretch the header or its click target. */
+body[data-ui] .site-header .logo {
+  position:relative;
+  display:block;
+  width:190px;
+  height:46px;
+  flex:0 0 190px;
+  overflow:hidden;
+}
+body[data-ui] .site-header .logo img {
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:270px;
+  height:270px;
+  max-width:none;
+  transform:translate(-50%,-50%);
+}
+body[data-ui="portal"] .site-header .logo { width:170px; flex-basis:170px; }
+body[data-ui="portal"] .site-header .logo img { width:243px; height:243px; }
+
+/* Five links fit alongside the cropped logo on a narrow desktop. */
+@media (min-width:901px) and (max-width:1180px) and (hover:hover) {
+  body[data-ui] .site-header { height:76px; min-height:76px; flex-wrap:nowrap; }
+  body[data-ui] .site-header .navigation { order:initial; min-width:0; flex-basis:auto; justify-content:center; }
+  body[data-ui] .site-header .navigation .nav-item { flex:0 1 auto; }
+  body[data-ui] .site-header .logo { width:180px; flex-basis:180px; }
+  body[data-ui] .site-header .logo img { width:257px; height:257px; }
+  body[data-ui="portal"] .site-header .logo { width:160px; flex-basis:160px; }
+  body[data-ui="portal"] .site-header .logo img { width:229px; height:229px; }
+}
+
+@media (max-width:900px), (hover:none) and (pointer:coarse) and (max-width:1024px) {
+  body[data-ui] .site-header .logo,body[data-ui="portal"] .site-header .logo {
+    width:clamp(126px,42vw,154px);
+    height:42px;
+    flex:0 0 clamp(126px,42vw,154px);
+  }
+  body[data-ui] .site-header .logo img,body[data-ui="portal"] .site-header .logo img {
+    width:clamp(180px,60vw,220px);
+    height:clamp(180px,60vw,220px);
+  }
+  body[data-ui] .site-header .header-tools { margin-left:auto; }
+}
