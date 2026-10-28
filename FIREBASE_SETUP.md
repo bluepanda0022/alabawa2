@@ -1,9 +1,9 @@
 # Firebase 설정
 
 1. Firebase Console에서 프로젝트와 웹 앱을 만듭니다.
-2. **Authentication → Sign-in method**에서 `이메일/비밀번호`를 활성화합니다.
+2. **Authentication → Sign-in method**에서 `이메일/비밀번호`와 `Google`을 활성화합니다. Google 제공업체의 프로젝트 지원 이메일도 선택합니다.
 3. 웹 앱 구성값을 `script/firebase-config.js`에 붙여넣습니다.
-4. **Authentication → Settings → Authorized domains**에 Netlify 배포 도메인을 추가합니다.
+4. **Authentication → Settings → Authorized domains**에 실제 배포 도메인(예: `alabwa.xyz`, Cloudflare `pages.dev` 또는 `workers.dev` 주소)을 추가합니다. 로컬 테스트에는 `localhost`도 필요합니다.
 5. **Firestore Database**를 Standard, `(default)`, 프로덕션 모드로 생성합니다.
 6. Firestore의 **Rules** 탭에서 프로젝트에서 정한 규칙을 게시합니다.
 
@@ -72,9 +72,9 @@ service cloud.firestore {
 }
 ```
 
-이 사이트는 Firebase CDN 모듈을 브라우저에서 직접 불러오는 정적 사이트입니다. 따라서 Netlify의 Node 빌드나 `npm install`은 필요 없습니다.
+이 사이트는 Firebase CDN 모듈을 브라우저에서 직접 불러옵니다. Google 로그인 팝업이 차단되면 브라우저에서 팝업을 허용해야 합니다. 기존 이메일·비밀번호 회원은 **먼저 기존 계정으로 로그인 → 개인 설정 → Google 계정 연동** 순서로 진행합니다. 이렇게 연동하면 UID가 유지되어 게시글·프로필·관리자 권한이 그대로 남습니다. 같은 이메일이라는 이유만으로 서로 다른 UID의 계정을 자동 병합하지는 않습니다.
 
-`firebase-config.js`의 값은 웹 앱을 Firebase 프로젝트에 식별시키는 공개 설정값입니다. 서비스 계정 키, 관리자 SDK 키, 비밀번호 같은 비밀값은 이 저장소와 Netlify에 절대 넣지 않습니다.
+`firebase-config.js`의 값은 웹 앱을 Firebase 프로젝트에 식별시키는 공개 설정값입니다. 서비스 계정 키, 관리자 SDK 키, 비밀번호 같은 비밀값은 이 저장소와 호스팅 설정에 절대 넣지 않습니다.
 
 ## 공지사항 관리자 지정
 

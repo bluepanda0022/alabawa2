@@ -1,7 +1,7 @@
 let auth = null;
 let db = null;
 let configured = false;
-let createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile;
+let createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, linkWithCredential, linkWithPopup, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile;
 let collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where;
 
 const modal = document.getElementById("loginModal");
@@ -13,6 +13,35 @@ const message = document.getElementById("authMessage");
 let signup = false;
 let currentUser = null;
 let profileBio = "";
+let pendingGoogleCredential = null;
+let pendingGoogleEmail = "";
+
+const hasProvider = (user, providerId) => Boolean(user?.providerData?.some((provider) => provider.providerId === providerId));
+function googleErrorMessage(error) {
+  return ({
+    "auth/popup-closed-by-user": "Google 로그인 창이 닫혔습니다.",
+    "auth/cancelled-popup-request": "다른 로그인 창이 열려 있습니다.",
+    "auth/popup-blocked": "팝업이 차단되었습니다. 브라우저에서 팝업을 허용해주세요.",
+    "auth/unauthorized-domain": "현재 접속한 도메인을 Firebase Authentication의 승인된 도메인에 추가해주세요.",
+    "auth/operation-not-allowed": "Firebase Authentication에서 Google 로그인 제공업체를 활성화해주세요.",
+    "auth/provider-already-linked": "이미 Google 계정이 연동되어 있습니다.",
+    "auth/credential-already-in-use": "이 Google 계정은 다른 회원 계정에 이미 연결되어 있습니다. 자동으로 계정을 합치지 않습니다.",
+    "auth/requires-recent-login": "보안을 위해 다시 로그인한 뒤 시도해주세요."
+  })[error?.code] || "Google 인증을 완료하지 못했습니다. 잠시 후 다시 시도해주세요.";
+}
+
+function renderGoogleLinkStatus(user) {
+  const linked = hasProvider(user, "google.com");
+  const googleEmail = user?.providerData?.find((provider) => provider.providerId === "google.com")?.email;
+  setText("googleLinkStatus", linked ? `연동됨${googleEmail ? ` · ${googleEmail}` : ""}` : "Google 계정을 연결하면 기존 게시글과 관리자 권한을 그대로 유지하며 Google로 로그인할 수 있습니다.");
+  const button = document.getElementById("googleLinkButton");
+  if (button) button.hidden = linked;
+  const usesPassword = hasProvider(user, "password");
+  const passwordField = document.getElementById("withdrawPasswordField");
+  if (passwordField) passwordField.hidden = Boolean(user && !usesPassword && linked);
+  const withdrawButton = document.getElementById("withdrawConfirm");
+  if (withdrawButton) withdrawButton.textContent = user && !usesPassword && linked ? "Google로 재인증하고 탈퇴" : "탈퇴를 확정합니다";
+}
 
 function renderMemberAccess(visible) {
   if (!userMenu) return;
@@ -60,6 +89,7 @@ function setMode() {
 }
 function renderUser(user) {
   currentUser = user;
+  renderGoogleLinkStatus(user);
   if (!profileButton) return;
   if (!user) {
     renderMemberAccess(false);
@@ -105,6 +135,8 @@ function openAccountSettings() {
   document.getElementById("accountBio").value = profileBio;
   document.getElementById("accountUi").value = document.body.dataset.ui || "classic";
   document.getElementById("accountMessage").textContent = "";
+  document.getElementById("googleLinkMessage").textContent = "";
+  renderGoogleLinkStatus(currentUser);
   document.getElementById("withdrawPanel").hidden = true;
   openUserMenu(false); openAccount(true);
 }
@@ -124,6 +156,44 @@ function handleProfileButton() {
 if (profileButton) profileButton.onclick = handleProfileButton;
 document.getElementById("loginClose")?.addEventListener("click", () => open(false));
 document.getElementById("authToggle")?.addEventListener("click", () => { signup = !signup; setMode(); });
+document.getElementById("googleLoginButton")?.addEventListener("click", async (event) => {
+  if (!document.getElementById("googleConsent")?.checked) return notice("Google 로그인 전 이용약관과 개인정보 처리방침에 동의해주세요.");
+  if (!configured || !auth || !signInWithPopup) return notice("Firebase 연결을 준비 중입니다. 잠시 후 다시 시도해주세요.");
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+    pendingGoogleCredential = null;
+    pendingGoogleEmail = "";
+    notice("Google 계정으로 로그인했습니다.", true);
+    setTimeout(() => open(false), 600);
+  } catch (error) {
+    if (error.code === "auth/account-exists-with-different-credential") {
+      pendingGoogleCredential = GoogleAuthProvider.credentialFromError(error);
+      pendingGoogleEmail = (error.customData?.email || error.email || "").toLowerCase();
+      signup = false;
+      setMode();
+      if (pendingGoogleEmail) document.getElementById("loginId").value = pendingGoogleEmail;
+      notice("같은 이메일의 기존 계정이 있습니다. 먼저 이메일·비밀번호로 로그인하면 Google 계정을 연동합니다.");
+    } else notice(googleErrorMessage(error));
+  } finally { button.disabled = false; }
+});
+document.getElementById("googleLinkButton")?.addEventListener("click", async (event) => {
+  if (!currentUser || !linkWithPopup) return;
+  const button = event.currentTarget;
+  const linkMessage = document.getElementById("googleLinkMessage");
+  button.disabled = true;
+  linkMessage.classList.remove("success");
+  linkMessage.textContent = "Google 계정 연동을 진행 중입니다.";
+  try {
+    const result = await linkWithPopup(currentUser, new GoogleAuthProvider());
+    currentUser = result.user;
+    renderGoogleLinkStatus(result.user);
+    linkMessage.textContent = "연동했습니다. 기존 계정 정보와 게시글은 그대로 유지됩니다.";
+    linkMessage.classList.add("success");
+  } catch (error) { linkMessage.textContent = googleErrorMessage(error); }
+  finally { button.disabled = false; }
+});
 document.getElementById("passwordReset")?.addEventListener("click", async () => {
   const email = document.getElementById("loginId")?.value.trim();
   if (!email) return notice("이메일을 입력한 뒤 비밀번호 재설정을 눌러주세요.");
@@ -168,6 +238,7 @@ document.getElementById("loginForm")?.addEventListener("submit", async (event) =
   if (!configured || !auth || !createUserWithEmailAndPassword) return notice("Firebase 연결을 준비 중입니다. 잠시 후 다시 시도해주세요.");
   const email = document.getElementById("loginId").value.trim();
   const password = document.getElementById("loginPassword").value;
+  let closeAuth = true;
   try {
     if (signup) {
       const name = document.getElementById("displayName").value.trim();
@@ -178,12 +249,25 @@ document.getElementById("loginForm")?.addEventListener("submit", async (event) =
       await updateProfile(result.user, { displayName: name });
       renderUser(auth.currentUser);
       notice("회원가입이 완료되었습니다.", true);
-    } else { await signInWithEmailAndPassword(auth, email, password); notice("로그인되었습니다.", true); }
+    } else {
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      if (pendingGoogleCredential && pendingGoogleEmail === result.user.email?.toLowerCase()) {
+        try {
+          await linkWithCredential(result.user, pendingGoogleCredential);
+          notice("기존 계정에 Google 로그인을 연동했습니다.", true);
+        } catch (linkError) {
+          notice(`로그인은 완료됐지만 Google 연동은 실패했습니다. 개인 설정에서 다시 시도해주세요. ${googleErrorMessage(linkError)}`);
+          closeAuth = false;
+        }
+        pendingGoogleCredential = null;
+        pendingGoogleEmail = "";
+      } else notice("로그인되었습니다.", true);
+    }
     event.target.reset();
     sessionStorage.removeItem("alabwa-return");
-    setTimeout(() => open(false), 600);
+    if (closeAuth) setTimeout(() => open(false), 600);
   } catch (error) {
-    const errors = { "auth/email-already-in-use": "이미 가입된 이메일입니다.", "auth/invalid-credential": "이메일 또는 비밀번호가 올바르지 않습니다.", "auth/invalid-email": "올바른 이메일을 입력해주세요.", "auth/weak-password": "비밀번호는 6자 이상 입력해주세요.", "auth/operation-not-allowed": "Firebase에서 이메일 로그인을 활성화해주세요.", "auth/configuration-not-found": "Firebase Authentication 설정을 먼저 완료해주세요.", "auth/unauthorized-domain": "Netlify 도메인을 Firebase 허용 도메인에 추가해주세요." };
+    const errors = { "auth/email-already-in-use": "이미 가입된 이메일입니다. 기존 로그인 방법으로 로그인해주세요.", "auth/invalid-credential": "이메일 또는 비밀번호가 올바르지 않습니다.", "auth/invalid-email": "올바른 이메일을 입력해주세요.", "auth/weak-password": "비밀번호는 6자 이상 입력해주세요.", "auth/operation-not-allowed": "Firebase에서 이메일 로그인을 활성화해주세요.", "auth/configuration-not-found": "Firebase Authentication 설정을 먼저 완료해주세요.", "auth/unauthorized-domain": "현재 접속한 도메인을 Firebase 허용 도메인에 추가해주세요." };
     notice(errors[error.code] || "인증 처리 중 오류가 발생했습니다.");
   }
 });
@@ -230,7 +314,7 @@ document.getElementById("accountForm")?.addEventListener("submit", async (event)
 
 document.getElementById("withdrawOpen")?.addEventListener("click", () => {
   document.getElementById("withdrawPanel").hidden = false;
-  document.getElementById("withdrawPassword").focus();
+  if (hasProvider(currentUser, "password")) document.getElementById("withdrawPassword").focus();
 });
 
 async function removeOwnDocuments(name, userId) {
@@ -242,13 +326,14 @@ async function removeOwnDocuments(name, userId) {
 document.getElementById("withdrawConfirm")?.addEventListener("click", async () => {
   const withdrawMessage = document.getElementById("withdrawMessage");
   const password = document.getElementById("withdrawPassword").value;
-  if (!currentUser || !password) { withdrawMessage.textContent = "현재 비밀번호를 입력해주세요."; return; }
+  const googleOnly = currentUser && !hasProvider(currentUser, "password") && hasProvider(currentUser, "google.com");
+  if (!currentUser || (!googleOnly && !password)) { withdrawMessage.textContent = "현재 비밀번호를 입력해주세요."; return; }
   if (!db || !EmailAuthProvider) { withdrawMessage.textContent = "Firebase 연결을 준비 중입니다. 잠시 후 다시 시도해주세요."; return; }
   if (!confirm("계정과 본인의 게시글·댓글을 삭제합니다. 계속할까요?")) return;
   try {
     withdrawMessage.textContent = "본인 작성물을 삭제하고 있습니다.";
-    const credential = EmailAuthProvider.credential(currentUser.email, password);
-    await reauthenticateWithCredential(currentUser, credential);
+    if (googleOnly) await reauthenticateWithPopup(currentUser, new GoogleAuthProvider());
+    else await reauthenticateWithCredential(currentUser, EmailAuthProvider.credential(currentUser.email, password));
     await Promise.all([removeOwnDocuments("posts", currentUser.uid), removeOwnDocuments("comments", currentUser.uid)]);
     if (db) await deleteDoc(doc(db, "users", currentUser.uid));
     await deleteUser(currentUser);
@@ -256,7 +341,7 @@ document.getElementById("withdrawConfirm")?.addEventListener("click", async () =
     alert("회원 탈퇴가 완료되었습니다.");
   } catch (error) {
     const errors = { "auth/invalid-credential": "비밀번호가 올바르지 않습니다.", "auth/wrong-password": "비밀번호가 올바르지 않습니다." };
-    withdrawMessage.textContent = errors[error.code] || "회원 탈퇴 처리 중 오류가 발생했습니다.";
+    withdrawMessage.textContent = errors[error.code] || googleErrorMessage(error);
   }
 });
 
@@ -267,7 +352,7 @@ async function initializeFirebase() {
       import("https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js"),
       import("./firebase.js")
     ]);
-    ({ createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile } = authSdk);
+    ({ createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, linkWithCredential, linkWithPopup, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } = authSdk);
     ({ collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } = firestoreSdk);
     ({ auth, db, configured } = firebase);
     if (auth) onAuthStateChanged(auth, async (user) => {

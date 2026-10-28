@@ -31,6 +31,7 @@ if (headerTools && oldProfile && !document.getElementById("profileButton")) {
           <label class="signup-only consent-field"><input id="privacyConsent" type="checkbox"> <a href="${location.pathname.includes("/tolk/") ? "../" : ""}privacy.html" target="_blank">개인정보 수집·이용</a>에 동의합니다.</label>
           <p class="auth-message" id="authMessage" aria-live="polite"></p><button type="submit" id="authSubmit">로그인</button>
         </form>
+        <div class="google-auth-section"><span class="auth-divider">또는</span><button class="google-auth-button" id="googleLoginButton" type="button"><span class="google-mark" aria-hidden="true">G</span>Google로 로그인</button><label class="google-consent"><input id="googleConsent" type="checkbox"> <span>Google 로그인·가입 시 <a href="${location.pathname.includes("/tolk/") ? "../" : ""}terms.html" target="_blank">이용약관</a>과 <a href="${location.pathname.includes("/tolk/") ? "../" : ""}privacy.html" target="_blank">개인정보 처리방침</a>에 동의합니다.</span></label><small>기존 회원은 이메일로 로그인한 뒤 개인 설정에서 Google 계정을 연동해주세요.</small></div>
         <button class="auth-toggle" id="authToggle" type="button">회원가입</button>
         <button class="auth-reset" id="passwordReset" type="button">비밀번호를 잊으셨나요?</button>
       </section>
@@ -46,7 +47,8 @@ if (headerTools && oldProfile && !document.getElementById("profileButton")) {
           <label>화면 스타일<select id="accountUi"><option value="classic">UI 1 · 기본형</option><option value="portal">UI 2 · 포털형</option></select></label>
           <p class="auth-message" id="accountMessage" aria-live="polite"></p><button type="submit">저장하기</button>
         </form>
-        <section class="account-danger"><strong>회원 탈퇴</strong><p>계정과 본인이 작성한 게시글·댓글이 삭제되며 복구할 수 없습니다.</p><button id="withdrawOpen" type="button">회원 탈퇴하기</button><div id="withdrawPanel" hidden><label>현재 비밀번호<input id="withdrawPassword" type="password" autocomplete="current-password" placeholder="비밀번호 재확인"></label><button id="withdrawConfirm" type="button">탈퇴를 확정합니다</button><p class="auth-message" id="withdrawMessage" aria-live="polite"></p></div></section>
+        <section class="account-provider"><strong>로그인 방법</strong><p id="googleLinkStatus">연동 상태를 확인하고 있습니다.</p><button class="google-auth-button" id="googleLinkButton" type="button"><span class="google-mark" aria-hidden="true">G</span>Google 계정 연동</button><p class="auth-message" id="googleLinkMessage" aria-live="polite"></p></section>
+        <section class="account-danger"><strong>회원 탈퇴</strong><p>계정과 본인이 작성한 게시글·댓글이 삭제되며 복구할 수 없습니다.</p><button id="withdrawOpen" type="button">회원 탈퇴하기</button><div id="withdrawPanel" hidden><label id="withdrawPasswordField">현재 비밀번호<input id="withdrawPassword" type="password" autocomplete="current-password" placeholder="비밀번호 재확인"></label><button id="withdrawConfirm" type="button">탈퇴를 확정합니다</button><p class="auth-message" id="withdrawMessage" aria-live="polite"></p></div></section>
       </section>
     </div>`);
 
