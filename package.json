@@ -5,6 +5,9 @@
     "dev": "node dev-server.mjs",
     "cf:dev": "npx wrangler pages dev .",
     "cf:deploy": "npx wrangler pages deploy .",
-    "deploy": "npm run cf:deploy"
+    "deploy": "npm run cf:deploy",
+    "worker:build": "node scripts/build-worker-assets.mjs",
+    "worker:dev": "npm run worker:build && npx wrangler dev --config wrangler.worker.jsonc",
+    "worker:deploy": "npx wrangler deploy --config wrangler.worker.jsonc"
   }
 }

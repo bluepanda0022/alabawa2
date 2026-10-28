@@ -133,16 +133,19 @@ function fillMealInputs(data = {}) {
   mealInputs.lunch.value = data.lunch || data.menu || "";
   mealInputs.dinner.value = data.dinner || "";
 }
-function subscribeManualMeal(date, requestId) {
-  const emptyMessage = `${displayDate(apiDate(date))} NEIS에 등록된 식단이 없습니다.`;
-  if (!db) return renderText(mealPreview, "", emptyMessage, "", "다른 날짜를 선택해 확인해보세요.");
+function subscribeManualMeal(date, requestId, neisUnavailable = false) {
+  const emptyMessage = neisUnavailable
+    ? `${displayDate(apiDate(date))} 급식 API에 연결하지 못했습니다.`
+    : `${displayDate(apiDate(date))} NEIS에 등록된 식단이 없습니다.`;
+  const emptyHint = neisUnavailable ? "잠시 후 다시 시도하거나 관리자에게 알려주세요." : "다른 날짜를 선택해 확인해보세요.";
+  if (!db) return renderText(mealPreview, "", emptyMessage, "", emptyHint);
   unsubscribeMeal = onSnapshot(
     doc(db, "meals", date),
     (snapshot) => {
       if (requestId !== mealRequestId) return;
       const meals = snapshot.exists() ? manualMeals(snapshot.data()) : [];
       if (meals.length) renderMeals(meals, "학교 직접 등록", apiDate(date));
-      else renderText(mealPreview, "", emptyMessage, "", "다른 날짜를 선택해 확인해보세요.");
+      else renderText(mealPreview, "", emptyMessage, "", emptyHint);
     },
     () => renderText(mealPreview, "", "급식 정보를 불러오지 못했습니다.", "")
   );
@@ -152,14 +155,15 @@ async function loadMeal() {
   const requestId = ++mealRequestId;
   if (unsubscribeMeal) { unsubscribeMeal(); unsubscribeMeal = null; }
   renderText(mealPreview, "", `${displayDate(apiDate(date))} 급식 정보를 불러오는 중입니다.`, "", "NEIS 교육청 API 확인 중");
+  let neisUnavailable = false;
   try {
     const result = await fetch(`/api/neis?type=meal&date=${apiDate(date)}`, { headers: { Accept: "application/json" } });
     if (!result.ok) throw new Error("NEIS meal request failed");
     const data = await result.json();
     if (requestId !== mealRequestId) return;
     if (Array.isArray(data.meals) && data.meals.length) return renderMeals(data.meals, "NEIS 교육청 API 제공", apiDate(date));
-  } catch {}
-  if (requestId === mealRequestId) subscribeManualMeal(date, requestId);
+  } catch { neisUnavailable = true; }
+  if (requestId === mealRequestId) subscribeManualMeal(date, requestId, neisUnavailable);
 }
 mealViewDate.value = localDate();
 mealViewDate.addEventListener("change", loadMeal);

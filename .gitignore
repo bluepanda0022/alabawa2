@@ -1,8 +1,9 @@
 data/*.sqlite
 data/*.sqlite-*
 .env
-api
+/api
 node_modules/
+dist/
 data/
 dateset/
 .netlify/
