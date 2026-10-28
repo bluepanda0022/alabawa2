@@ -47,7 +47,14 @@ if (headerTools && oldProfile && !document.getElementById("profileButton")) {
           <label>화면 스타일<select id="accountUi"><option value="classic">UI 1 · 기본형</option><option value="portal">UI 2 · 포털형</option></select></label>
           <p class="auth-message" id="accountMessage" aria-live="polite"></p><button type="submit">저장하기</button>
         </form>
-        <section class="account-provider"><strong>로그인 방법</strong><p id="googleLinkStatus">연동 상태를 확인하고 있습니다.</p><button class="google-auth-button" id="googleLinkButton" type="button"><span class="google-mark" aria-hidden="true">G</span>Google 계정 연동</button><p class="auth-message" id="googleLinkMessage" aria-live="polite"></p></section>
+        <section class="account-provider" aria-labelledby="googleLinkTitle">
+          <div class="provider-heading"><span class="provider-icon" aria-hidden="true">G</span><div><strong id="googleLinkTitle">Google 계정</strong><small>기존 ALABWA 계정에 로그인 방법 추가</small></div><span class="provider-badge" id="googleLinkBadge">미연동</span></div>
+          <p class="provider-status" id="googleLinkStatus">연동 상태를 확인하고 있습니다.</p>
+          <ol class="provider-steps" id="googleLinkSteps"><li>현재 이메일 계정으로 로그인한 상태를 유지하세요.</li><li>아래 버튼을 눌러 연결할 Google 계정을 선택하세요.</li></ol>
+          <button class="google-auth-button provider-connect-button" id="googleLinkButton" type="button"><span class="google-mark" aria-hidden="true">G</span>Google 계정 연결하기</button>
+          <div class="provider-reauth" id="googleReauthPanel" hidden><p>보안을 위해 현재 비밀번호로 한 번 더 확인해야 합니다.</p><label>현재 비밀번호<input id="googleReauthPassword" type="password" autocomplete="current-password"></label><button id="googleReauthButton" type="button">본인 확인</button></div>
+          <p class="auth-message provider-message" id="googleLinkMessage" aria-live="polite"></p>
+        </section>
         <section class="account-danger"><strong>회원 탈퇴</strong><p>계정과 본인이 작성한 게시글·댓글이 삭제되며 복구할 수 없습니다.</p><button id="withdrawOpen" type="button">회원 탈퇴하기</button><div id="withdrawPanel" hidden><label id="withdrawPasswordField">현재 비밀번호<input id="withdrawPassword" type="password" autocomplete="current-password" placeholder="비밀번호 재확인"></label><button id="withdrawConfirm" type="button">탈퇴를 확정합니다</button><p class="auth-message" id="withdrawMessage" aria-live="polite"></p></div></section>
       </section>
     </div>`);

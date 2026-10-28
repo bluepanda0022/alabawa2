@@ -74,6 +74,13 @@ service cloud.firestore {
 
 이 사이트는 Firebase CDN 모듈을 브라우저에서 직접 불러옵니다. Google 로그인 팝업이 차단되면 브라우저에서 팝업을 허용해야 합니다. 기존 이메일·비밀번호 회원은 **먼저 기존 계정으로 로그인 → 개인 설정 → Google 계정 연동** 순서로 진행합니다. 이렇게 연동하면 UID가 유지되어 게시글·프로필·관리자 권한이 그대로 남습니다. 같은 이메일이라는 이유만으로 서로 다른 UID의 계정을 자동 병합하지는 않습니다.
 
+연동 화면에 오류 코드가 표시되면 다음을 확인하세요.
+
+- `auth/unauthorized-domain`: Authentication의 **승인된 도메인**에 현재 접속 주소를 추가합니다.
+- `auth/operation-not-allowed`: Authentication의 **로그인 방법**에서 Google 제공업체를 켭니다.
+- `auth/requires-recent-login`: 연동 화면에 나타나는 비밀번호 확인을 마친 뒤 **Google 계정 연결하기**를 다시 누릅니다.
+- `auth/credential-already-in-use`: 그 Google 계정이 이미 별도의 Firebase UID로 가입되어 있습니다. 게시글·관리자 권한이 다른 UID에 연결될 수 있으므로 사이트에서 자동 병합하거나 계정을 삭제하지 않습니다. 두 계정의 UID와 작성물을 먼저 확인한 뒤 처리 방향을 정해야 합니다.
+
 `firebase-config.js`의 값은 웹 앱을 Firebase 프로젝트에 식별시키는 공개 설정값입니다. 서비스 계정 키, 관리자 SDK 키, 비밀번호 같은 비밀값은 이 저장소와 호스팅 설정에 절대 넣지 않습니다.
 
 ## 공지사항 관리자 지정
