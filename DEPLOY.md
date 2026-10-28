@@ -6,11 +6,11 @@ ALABWA는 HTML, CSS, JavaScript 정적 사이트이며 급식·시간표 조회�
 
 기존 Pages 설정은 유지하고, `wrangler.worker.jsonc`로 정적 파일과 `/api/neis`를 하나의 Worker에 배포할 수 있습니다. Cloudflare의 **Workers Builds**에서 저장소를 연결했다면 다음처럼 입력합니다.
 
-- **빌드 명령:** `npm run worker:build`
+- **빌드 명령:** 비워도 됩니다. 기존에 `npm run worker:build`가 설정되어 있어도 동작합니다.
 - **배포 명령:** `npm run worker:deploy`
 - **루트 디렉터리:** 저장소 루트(`/`)
 
-빌드 명령은 공개할 HTML, CSS, 이미지와 브라우저 JavaScript만 `dist/`에 복사합니다. 배포 명령은 `wrangler.worker.jsonc`를 사용하므로 Pages용 `wrangler.jsonc`와 충돌하지 않습니다. Worker 주소에서 홈과 `/api/neis?type=meal&date=20261028`을 확인한 뒤 도메인을 연결합니다.
+배포 명령이 먼저 최신 HTML, CSS, 이미지와 브라우저 JavaScript를 `dist/`에 복사한 뒤 `wrangler.worker.jsonc`로 배포합니다. 따라서 오래된 `dist/`를 실수로 올리지 않습니다. Worker 주소에서 홈과 `/api/neis?type=meal&date=20261028`을 확인한 뒤 도메인을 연결합니다.
 
 NEIS 인증키는 새 Worker의 **설정 → 변수 및 비밀**에서 이름을 `NEIS_API_KEY`로 추가하고 **암호화**하여 저장한 후 새 배포를 실행합니다. Pages 프로젝트에 저장한 비밀값은 Worker로 자동 복사되지 않습니다. Firebase 로그인 시험에 `workers.dev` 주소를 사용한다면 Firebase Authentication의 허용 도메인에도 그 주소를 추가합니다.
 

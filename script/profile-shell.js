@@ -59,5 +59,5 @@ if (headerTools && oldProfile && !document.getElementById("profileButton")) {
       </section>
     </div>`);
 
-  await import("./script.js");
+  await import("./script.js?v=20261028-google-link");
 }
