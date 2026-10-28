@@ -16,6 +16,22 @@ const universityLife = {
   "세종대학교": { shortName: "세종대", meal: "5,000~6,000원", dormitory: "0" }
 };
 
+const universityWebsites = {
+  "서울대학교": "https://www.snu.ac.kr/",
+  "고려대학교": "https://www.korea.ac.kr/ko/index.do",
+  "연세대학교": "https://www.yonsei.ac.kr/",
+  "서강대학교": "https://www.sogang.ac.kr/",
+  "성균관대학교": "https://www.skku.edu/",
+  "한양대학교": "https://www.hanyang.ac.kr/",
+  "중앙대학교": "https://www.cau.ac.kr/index.do",
+  "경희대학교": "https://www.khu.ac.kr/",
+  "한국외국어대학교": "https://www.hufs.ac.kr/hufs/index.do",
+  "건국대학교": "https://www.konkuk.ac.kr/",
+  "홍익대학교": "https://www.hongik.ac.kr/kr/main.do",
+  "국민대학교": "https://www.kookmin.ac.kr/user/index.do",
+  "세종대학교": "https://www.sejong.ac.kr/kor/index.do"
+};
+
 const universities = Object.keys(universityLife);
 const rows = departmentData.flatMap(({ university, departments }) => departments.map(([campus, college, type, department, major]) => ({ university, campus, college, type, department, major })));
 const pageSize = 48;
@@ -33,6 +49,12 @@ const results = document.getElementById("departmentResults");
 const activeSchool = document.getElementById("departmentActiveSchool");
 const moreButton = document.getElementById("departmentMore");
 const detail = document.getElementById("departmentDetail");
+const universityWebsiteLink = document.createElement("a");
+universityWebsiteLink.className = "department-official-link";
+universityWebsiteLink.target = "_blank";
+universityWebsiteLink.rel = "noopener noreferrer";
+universityWebsiteLink.textContent = "대학 공식 홈페이지 ↗";
+document.querySelector(".department-detail-actions").append(universityWebsiteLink);
 
 function normalize(value) {
   return String(value || "").normalize("NFKC").toLocaleLowerCase("ko-KR").replace(/\s+/g, " ").trim();
@@ -111,7 +133,13 @@ function createDepartmentCard(row) {
   campus.textContent = row.campus;
   meta.append(university, campus);
   const title = document.createElement("h3");
-  title.textContent = row.department;
+  const officialLink = document.createElement("a");
+  officialLink.href = universityWebsites[row.university];
+  officialLink.target = "_blank";
+  officialLink.rel = "noopener noreferrer";
+  officialLink.textContent = row.department;
+  officialLink.setAttribute("aria-label", `${row.department} — ${row.university} 공식 홈페이지 열기 (새 창)`);
+  title.append(officialLink);
   const college = document.createElement("p");
   college.textContent = `${row.college} · ${row.type}`;
   article.append(meta, title, college);
@@ -131,6 +159,8 @@ function createDepartmentCard(row) {
 
 function openDepartment(row) {
   selectedDepartment = row;
+  universityWebsiteLink.href = universityWebsites[row.university];
+  universityWebsiteLink.setAttribute("aria-label", `${row.university} 공식 홈페이지 열기 (새 창)`);
   document.getElementById("departmentDetailTitle").textContent = row.department;
   document.getElementById("departmentDetailUniversity").textContent = `${row.university} · ${row.campus}`;
   const info = document.getElementById("departmentDetailInfo");
