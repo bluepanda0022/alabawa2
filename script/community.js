@@ -168,6 +168,7 @@ function sanitizeRichHtml(source) {
         clean.setAttribute("src", url.href);
         clean.setAttribute("alt", (node.getAttribute("alt") || "첨부 이미지").slice(0, 100));
         clean.setAttribute("loading", "lazy");
+        clean.setAttribute("referrerpolicy", "no-referrer");
       } catch { return; }
     }
     [...node.childNodes].forEach((child) => copy(child, clean));

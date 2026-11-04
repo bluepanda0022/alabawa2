@@ -13,6 +13,20 @@ service cloud.firestore {
     function isOwner(userId) {
       return signedIn() && request.auth.uid == userId;
     }
+
+    function validText(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    function validPostContent(data) {
+      return data.category in ['free', 'question', 'info']
+          && validText(data.title, 80)
+          && validText(data.body, 3000)
+          && data.get('bodyHtml', '') is string
+          && data.get('bodyHtml', '').size() <= 100000
+          && data.isAnonymous is bool;
+    }
+
     function increasesOnlyViewCount() {
       return signedIn()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount'])
@@ -27,26 +41,55 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow create, update, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+                    && request.resource.data.keys().hasOnly(['bio', 'updatedAt'])
+                    && request.resource.data.bio is string
+                    && request.resource.data.bio.size() <= 160
+                    && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(userId)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bio', 'updatedAt'])
+                    && request.resource.data.get('bio', '') is string
+                    && request.resource.data.get('bio', '').size() <= 160
+                    && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(userId);
     }
 
     match /posts/{postId} {
       allow read: if true;
       allow create: if signedIn()
-                    && request.resource.data.authorId == request.auth.uid;
+                    && request.resource.data.keys().hasAll(['authorId', 'authorName', 'category', 'title', 'body', 'bodyHtml', 'isAnonymous', 'viewCount', 'createdAt', 'updatedAt'])
+                    && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'category', 'title', 'body', 'bodyHtml', 'isAnonymous', 'viewCount', 'createdAt', 'updatedAt'])
+                    && request.resource.data.authorId == request.auth.uid
+                    && validText(request.resource.data.authorName, 100)
+                    && validPostContent(request.resource.data)
+                    && request.resource.data.viewCount == 0
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time;
       allow update: if increasesOnlyViewCount() || isAdmin()
                     || (isOwner(resource.data.authorId)
-                        && request.resource.data.authorId == resource.data.authorId);
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['category', 'title', 'body', 'bodyHtml', 'isAnonymous', 'updatedAt'])
+                        && validPostContent(request.resource.data)
+                        && request.resource.data.updatedAt == request.time);
       allow delete: if isAdmin() || isOwner(resource.data.authorId);
     }
 
     match /comments/{commentId} {
       allow read: if true;
       allow create: if signedIn()
-                    && request.resource.data.authorId == request.auth.uid;
+                    && request.resource.data.keys().hasAll(['postId', 'authorId', 'authorName', 'isAnonymous', 'body', 'createdAt'])
+                    && request.resource.data.keys().hasOnly(['postId', 'authorId', 'authorName', 'isAnonymous', 'body', 'createdAt'])
+                    && request.resource.data.authorId == request.auth.uid
+                    && request.resource.data.postId is string
+                    && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+                    && validText(request.resource.data.authorName, 100)
+                    && request.resource.data.isAnonymous is bool
+                    && validText(request.resource.data.body, 500)
+                    && request.resource.data.createdAt == request.time;
       allow update: if isAdmin()
                     || (isOwner(resource.data.authorId)
-                        && request.resource.data.authorId == resource.data.authorId);
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body', 'updatedAt'])
+                        && validText(request.resource.data.body, 500)
+                        && request.resource.data.updatedAt == request.time);
       allow delete: if isAdmin() || isOwner(resource.data.authorId);
     }
 
@@ -76,15 +119,27 @@ service cloud.firestore {
     match /chatRooms/{roomId} {
       allow read: if true;
       allow create: if signedIn()
-                    && request.resource.data.ownerId == request.auth.uid;
+                    && request.resource.data.keys().hasAll(['title', 'description', 'ownerId', 'createdAt'])
+                    && request.resource.data.keys().hasOnly(['title', 'description', 'ownerId', 'createdAt'])
+                    && request.resource.data.ownerId == request.auth.uid
+                    && validText(request.resource.data.title, 40)
+                    && request.resource.data.description is string
+                    && request.resource.data.description.size() <= 160
+                    && request.resource.data.createdAt == request.time;
       allow delete: if isAdmin() || isOwner(resource.data.ownerId);
     }
 
     match /chatMessages/{messageId} {
       allow read: if true;
       allow create: if signedIn()
+                    && request.resource.data.keys().hasAll(['roomId', 'authorId', 'alias', 'body', 'createdAt'])
+                    && request.resource.data.keys().hasOnly(['roomId', 'authorId', 'alias', 'body', 'createdAt'])
+                    && request.resource.data.roomId is string
                     && exists(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId))
-                    && request.resource.data.authorId == request.auth.uid;
+                    && request.resource.data.authorId == request.auth.uid
+                    && validText(request.resource.data.alias, 30)
+                    && validText(request.resource.data.body, 500)
+                    && request.resource.data.createdAt == request.time;
       allow delete: if isAdmin()
                     || isOwner(resource.data.authorId)
                     || (exists(/databases/$(database)/documents/chatRooms/$(resource.data.roomId))
@@ -93,7 +148,17 @@ service cloud.firestore {
 
     match /chatPresence/{presenceId} {
       allow read: if true;
-      allow create, update: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow create, update: if signedIn()
+                    && request.resource.data.keys().hasAll(['roomId', 'userId', 'expiresAt', 'updatedAt'])
+                    && request.resource.data.keys().hasOnly(['roomId', 'userId', 'expiresAt', 'updatedAt'])
+                    && request.resource.data.roomId is string
+                    && request.resource.data.userId == request.auth.uid
+                    && presenceId == request.resource.data.roomId + '_' + request.auth.uid
+                    && exists(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId))
+                    && request.resource.data.expiresAt is timestamp
+                    && request.resource.data.expiresAt > request.time
+                    && request.resource.data.expiresAt < request.time + duration.value(10, 'm')
+                    && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin() || isOwner(resource.data.userId)
                     || (exists(/databases/$(database)/documents/chatRooms/$(resource.data.roomId))
                         && get(/databases/$(database)/documents/chatRooms/$(resource.data.roomId)).data.ownerId == request.auth.uid);

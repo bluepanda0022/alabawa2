@@ -1,7 +1,7 @@
 let auth = null;
 let db = null;
 let configured = false;
-let createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, linkWithCredential, linkWithPopup, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, reload, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile;
+let createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, getAdditionalUserInfo, GoogleAuthProvider, linkWithCredential, linkWithPopup, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, reload, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile;
 let collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where;
 
 const modal = document.getElementById("loginModal");
@@ -88,10 +88,22 @@ function notice(text, success = false) { if (message) { message.textContent = te
 function setText(id, text) { const element = document.getElementById(id); if (element) element.textContent = text; }
 function setMode() {
   document.querySelectorAll(".signup-only").forEach((item) => item.classList.toggle("visible", signup));
-  document.querySelectorAll(".signup-only input[type=checkbox]").forEach((input) => { input.required = signup; });
+  const displayName = document.getElementById("displayName");
+  const passwordConfirm = document.getElementById("passwordConfirm");
+  const password = document.getElementById("loginPassword");
+  if (displayName) displayName.required = signup;
+  if (passwordConfirm) passwordConfirm.required = signup;
+  if (password) {
+    password.autocomplete = signup ? "new-password" : "current-password";
+    password.minLength = signup ? 12 : 0;
+    password.placeholder = signup ? "12자 이상" : "";
+  }
   document.getElementById("loginTitle").textContent = signup ? "회원가입" : "로그인";
+  document.getElementById("authDescription").textContent = signup ? "이메일 또는 Google 계정으로 가입하세요." : "이메일 또는 Google 계정으로 로그인하세요.";
   document.getElementById("authSubmit").textContent = signup ? "회원가입" : "로그인";
-  document.getElementById("authToggle").textContent = signup ? "로그인으로 돌아가기" : "회원가입";
+  setText("googleAuthButtonText", signup ? "Google 계정으로 회원가입" : "Google로 로그인");
+  setText("googleAuthHint", signup ? "Google 계정을 선택하면 별도의 이메일·비밀번호 입력 없이 회원 계정이 만들어집니다." : "기존 이메일 계정에 Google을 연결하려면 먼저 이메일로 로그인한 뒤 개인 설정을 이용하세요.");
+  document.getElementById("authToggle").textContent = signup ? "이미 계정이 있으신가요? 로그인" : "계정이 없으신가요? 회원가입";
   const passwordReset = document.getElementById("passwordReset");
   if (passwordReset) passwordReset.hidden = signup;
   notice("");
@@ -172,15 +184,15 @@ if (profileButton) profileButton.onclick = handleProfileButton;
 document.getElementById("loginClose")?.addEventListener("click", () => open(false));
 document.getElementById("authToggle")?.addEventListener("click", () => { signup = !signup; setMode(); });
 document.getElementById("googleLoginButton")?.addEventListener("click", async (event) => {
-  if (!document.getElementById("googleConsent")?.checked) return notice("Google 로그인 전 이용약관과 개인정보 처리방침에 동의해주세요.");
   if (!configured || !auth || !signInWithPopup) return notice("Firebase 연결을 준비 중입니다. 잠시 후 다시 시도해주세요.");
   const button = event.currentTarget;
   button.disabled = true;
   try {
-    await signInWithPopup(auth, new GoogleAuthProvider());
+    const result = await signInWithPopup(auth, new GoogleAuthProvider());
+    const isNewUser = getAdditionalUserInfo(result)?.isNewUser === true;
     pendingGoogleCredential = null;
     pendingGoogleEmail = "";
-    notice("Google 계정으로 로그인했습니다.", true);
+    notice(isNewUser ? "Google 계정으로 회원가입이 완료되었습니다." : "Google 계정으로 로그인했습니다.", true);
     setTimeout(() => open(false), 600);
   } catch (error) {
     if (error.code === "auth/account-exists-with-different-credential") {
@@ -237,20 +249,27 @@ document.getElementById("googleReauthButton")?.addEventListener("click", async (
     linkMessage.textContent = error.code === "auth/invalid-credential" || error.code === "auth/wrong-password" ? "비밀번호가 올바르지 않습니다." : googleErrorMessage(error);
   } finally { button.disabled = false; }
 });
-document.getElementById("passwordReset")?.addEventListener("click", async () => {
+document.getElementById("passwordReset")?.addEventListener("click", async (event) => {
   const email = document.getElementById("loginId")?.value.trim();
   if (!email) return notice("이메일을 입력한 뒤 비밀번호 재설정을 눌러주세요.");
+  if (!document.getElementById("loginId")?.checkValidity()) return notice("올바른 이메일 주소를 입력해주세요.");
   if (!configured || !auth || !sendPasswordResetEmail) return notice("Firebase 연결을 확인해주세요.");
+  const button = event.currentTarget;
+  button.disabled = true;
   try {
     await sendPasswordResetEmail(auth, email);
-    notice("비밀번호 재설정 메일을 보냈습니다. 받은편지함을 확인해주세요.", true);
+    notice("비밀번호 재설정이 가능한 계정이라면 안내 메일이 발송됩니다. 받은편지함을 확인해주세요.", true);
   } catch (error) {
+    if (error.code === "auth/user-not-found") {
+      notice("비밀번호 재설정이 가능한 계정이라면 안내 메일이 발송됩니다. 받은편지함을 확인해주세요.", true);
+      return;
+    }
     const errors = {
       "auth/invalid-email": "올바른 이메일을 입력해주세요.",
       "auth/too-many-requests": "요청이 너무 많습니다. 잠시 후 다시 시도해주세요."
     };
     notice(errors[error.code] || "재설정 메일을 보내지 못했습니다.");
-  }
+  } finally { button.disabled = false; }
 });
 document.getElementById("searchButton")?.addEventListener("click", () => document.getElementById("searchInput")?.focus());
 document.getElementById("accountClose")?.addEventListener("click", () => openAccount(false));
@@ -286,8 +305,8 @@ document.getElementById("loginForm")?.addEventListener("submit", async (event) =
     if (signup) {
       const name = document.getElementById("displayName").value.trim();
       if (!name) return notice("이름을 입력해주세요.");
+      if (password.length < 12) return notice("비밀번호는 12자 이상 입력해주세요.");
       if (password !== document.getElementById("passwordConfirm").value) return notice("비밀번호가 일치하지 않습니다.");
-      if (!document.getElementById("termsConsent").checked || !document.getElementById("privacyConsent").checked) return notice("이용약관과 개인정보 수집·이용에 동의해주세요.");
       const result = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(result.user, { displayName: name });
       renderUser(auth.currentUser);
@@ -310,7 +329,7 @@ document.getElementById("loginForm")?.addEventListener("submit", async (event) =
     sessionStorage.removeItem("alabwa-return");
     if (closeAuth) setTimeout(() => open(false), 600);
   } catch (error) {
-    const errors = { "auth/email-already-in-use": "이미 가입된 이메일입니다. 기존 로그인 방법으로 로그인해주세요.", "auth/invalid-credential": "이메일 또는 비밀번호가 올바르지 않습니다.", "auth/invalid-email": "올바른 이메일을 입력해주세요.", "auth/weak-password": "비밀번호는 6자 이상 입력해주세요.", "auth/operation-not-allowed": "Firebase에서 이메일 로그인을 활성화해주세요.", "auth/configuration-not-found": "Firebase Authentication 설정을 먼저 완료해주세요.", "auth/unauthorized-domain": "현재 접속한 도메인을 Firebase 허용 도메인에 추가해주세요." };
+    const errors = { "auth/email-already-in-use": "가입을 완료하지 못했습니다. 이미 계정이 있다면 로그인 또는 비밀번호 재설정을 이용해주세요.", "auth/invalid-credential": "이메일 또는 비밀번호가 올바르지 않습니다.", "auth/invalid-email": "올바른 이메일을 입력해주세요.", "auth/weak-password": "비밀번호는 12자 이상 입력해주세요.", "auth/too-many-requests": "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.", "auth/operation-not-allowed": "Firebase에서 이메일 로그인을 활성화해주세요.", "auth/configuration-not-found": "Firebase Authentication 설정을 먼저 완료해주세요.", "auth/unauthorized-domain": "현재 접속한 도메인을 Firebase 허용 도메인에 추가해주세요." };
     notice(errors[error.code] || "인증 처리 중 오류가 발생했습니다.");
   }
 });
@@ -395,7 +414,7 @@ async function initializeFirebase() {
       import("https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js"),
       import("./firebase.js")
     ]);
-    ({ createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, linkWithCredential, linkWithPopup, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, reload, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } = authSdk);
+    ({ createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, getAdditionalUserInfo, GoogleAuthProvider, linkWithCredential, linkWithPopup, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, reload, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } = authSdk);
     ({ collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } = firestoreSdk);
     ({ auth, db, configured } = firebase);
     if (auth) onAuthStateChanged(auth, async (user) => {

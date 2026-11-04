@@ -21,19 +21,18 @@ if (headerTools && oldProfile && !document.getElementById("profileButton")) {
     <div class="login-overlay" id="loginModal" aria-hidden="true">
       <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
         <button id="loginClose" type="button" class="close-button" aria-label="로그인 창 닫기">×</button>
-        <h2 id="loginTitle">로그인</h2><p id="authDescription">ALABWA에 로그인해보세요.</p>
+        <h2 id="loginTitle">로그인</h2><p id="authDescription">이메일 또는 Google 계정으로 로그인하세요.</p>
         <form id="loginForm">
           <label class="signup-only">이름<input id="displayName" autocomplete="name"></label>
           <label>이메일<input id="loginId" type="email" autocomplete="email" required></label>
           <label>비밀번호<input id="loginPassword" type="password" autocomplete="current-password" required></label>
           <label class="signup-only">비밀번호 확인<input id="passwordConfirm" type="password" autocomplete="new-password"></label>
-          <label class="signup-only consent-field"><input id="termsConsent" type="checkbox"><span><a href="${location.pathname.includes("/tolk/") ? "../" : ""}terms.html" target="_blank">이용약관</a>에 동의합니다.</span></label>
-          <label class="signup-only consent-field"><input id="privacyConsent" type="checkbox"><span><a href="${location.pathname.includes("/tolk/") ? "../" : ""}privacy.html" target="_blank">개인정보 수집·이용</a>에 동의합니다.</span></label>
           <p class="auth-message" id="authMessage" aria-live="polite"></p><button type="submit" id="authSubmit">로그인</button>
         </form>
-        <div class="google-auth-section"><span class="auth-divider">또는</span><button class="google-auth-button" id="googleLoginButton" type="button"><span class="google-mark" aria-hidden="true">G</span>Google로 로그인</button><label class="google-consent"><input id="googleConsent" type="checkbox"> <span>Google 로그인·가입 시 <a href="${location.pathname.includes("/tolk/") ? "../" : ""}terms.html" target="_blank">이용약관</a>과 <a href="${location.pathname.includes("/tolk/") ? "../" : ""}privacy.html" target="_blank">개인정보 처리방침</a>에 동의합니다.</span></label><small>기존 회원은 이메일로 로그인한 뒤 개인 설정에서 Google 계정을 연동해주세요.</small></div>
-        <button class="auth-toggle" id="authToggle" type="button">회원가입</button>
+        <div class="google-auth-section"><span class="auth-divider">또는</span><button class="google-auth-button" id="googleLoginButton" type="button"><span class="google-mark" aria-hidden="true">G</span><span id="googleAuthButtonText">Google로 로그인</span></button><small id="googleAuthHint">기존 이메일 계정에 Google을 연결하려면 먼저 이메일로 로그인한 뒤 개인 설정을 이용하세요.</small></div>
+        <button class="auth-toggle" id="authToggle" type="button">계정이 없으신가요? 회원가입</button>
         <button class="auth-reset" id="passwordReset" type="button">비밀번호를 잊으셨나요?</button>
+        <p class="auth-policy-links"><a href="${location.pathname.includes("/tolk/") ? "../" : ""}terms.html" target="_blank" rel="noopener noreferrer">이용약관</a><span aria-hidden="true">·</span><a href="${location.pathname.includes("/tolk/") ? "../" : ""}privacy.html" target="_blank" rel="noopener noreferrer">개인정보 처리방침</a></p>
       </section>
     </div>
     <div class="login-overlay" id="accountModal" aria-hidden="true">

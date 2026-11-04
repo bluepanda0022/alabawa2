@@ -18,72 +18,20 @@
 
 이 변경은 Google Cloud의 OAuth 설정에서 해야 하므로 사이트 코드를 다시 배포할 필요는 없습니다. 다른 오류 코드가 표시되면 그 코드에 맞춰 원인을 확인해야 합니다.
 
-커뮤니티·공지·급식·시간표·익명 채팅을 사용하려면 [firestore.rules](firestore.rules) 파일 전체를 Firestore **Rules** 탭에 붙여넣고 **Publish**합니다. 아래는 같은 규칙입니다.
+커뮤니티·공지·급식·시간표·익명 채팅을 사용하려면 [firestore.rules](firestore.rules) 파일 **전체**를 Firestore **Rules** 탭에 붙여넣고 **Publish**합니다. 보안 규칙의 원본은 이 파일 하나입니다. 웹사이트를 배포하는 것만으로 Firestore 규칙이 적용되지는 않습니다.
 
-```js
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
-    function isOwner(userId) { return signedIn() && request.auth.uid == userId; }
-    function increasesOnlyViewCount() {
-      return signedIn()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount'])
-          && ((!resource.data.keys().hasAll(['viewCount']) && request.resource.data.viewCount == 1)
-              || (resource.data.keys().hasAll(['viewCount']) && request.resource.data.viewCount == resource.data.viewCount + 1));
-    }
+### 계정 및 데이터 보안 설정
 
-    match /admins/{userId} { allow get: if isOwner(userId); }
-    match /users/{userId} { allow get: if isOwner(userId); allow create, update, delete: if isOwner(userId); }
+1. Firebase **Authentication → 설정 → 사용자 작업**에서 **이메일 주소 열거 방지**가 켜져 있는지 확인합니다. 비밀번호 재설정 요청으로 가입 여부를 알아내는 일을 줄여줍니다.
+2. Firebase **Authentication → 설정 → 비밀번호 정책**에서 최소 길이를 **12자 이상**으로 정하고 **필수(Require)** 모드를 선택합니다. 사이트의 신규 가입 화면도 12자 이상을 요구합니다. 기존 계정의 로그인은 막지 않습니다.
+3. Firestore **Rules**에 최신 [firestore.rules](firestore.rules)를 게시합니다. 이 규칙은 일반 회원의 게시글·댓글 작성자 ID와 조회수 임의 변경을 막고, 입력 길이와 채팅 참여 기록의 문서 ID를 제한합니다. 변경 뒤 회원 글쓰기·수정·채팅·관리자 등록을 확인합니다.
+4. Firebase **App Check**는 웹 앱을 등록하고 클라이언트에 구성한 뒤 요청 지표를 확인하여 시행합니다. 클라이언트 구성이 끝나기 전에 강제하면 정상 사용자도 차단될 수 있습니다.
 
-    match /posts/{postId} {
-      allow read: if true;
-      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if increasesOnlyViewCount() || isAdmin() || (isOwner(resource.data.authorId) && request.resource.data.authorId == resource.data.authorId);
-      allow delete: if isAdmin() || isOwner(resource.data.authorId);
-    }
-    match /comments/{commentId} {
-      allow read: if true;
-      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isAdmin() || (isOwner(resource.data.authorId) && request.resource.data.authorId == resource.data.authorId);
-      allow delete: if isAdmin() || isOwner(resource.data.authorId);
-    }
-    match /notices/{noticeId} {
-      allow read: if true;
-      allow create: if isAdmin() && request.resource.data.createdBy == request.auth.uid;
-      allow update: if isAdmin() || increasesOnlyViewCount();
-      allow delete: if isAdmin();
-    }
-    match /meals/{date} { allow read: if true; allow create, update, delete: if isAdmin(); }
-    match /timetables/{timetableId} { allow read: if true; allow create, update, delete: if isAdmin(); }
-    match /advertisements/{advertisementId} { allow read: if true; allow create, update, delete: if isAdmin(); }
-    match /chatRooms/{roomId} {
-      allow read: if true;
-      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow delete: if isAdmin() || isOwner(resource.data.ownerId);
-    }
-    match /chatMessages/{messageId} {
-      allow read: if true;
-      allow create: if signedIn()
-                    && exists(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId))
-                    && request.resource.data.authorId == request.auth.uid;
-      allow delete: if isAdmin() || isOwner(resource.data.authorId)
-                    || (exists(/databases/$(database)/documents/chatRooms/$(resource.data.roomId))
-                        && get(/databases/$(database)/documents/chatRooms/$(resource.data.roomId)).data.ownerId == request.auth.uid);
-    }
-    match /chatPresence/{presenceId} {
-      allow read: if true;
-      allow create, update: if signedIn() && request.resource.data.userId == request.auth.uid;
-      allow delete: if isAdmin() || isOwner(resource.data.userId)
-                    || (exists(/databases/$(database)/documents/chatRooms/$(resource.data.roomId))
-                        && get(/databases/$(database)/documents/chatRooms/$(resource.data.roomId)).data.ownerId == request.auth.uid);
-    }
-  }
-}
-```
+비밀번호 재설정 화면은 가입 여부와 무관하게 같은 안내를 표시하고 요청 중 중복 클릭을 막습니다. 브라우저 화면의 제한은 직접 Firebase API를 호출하는 요청에는 적용되지 않으므로, 실제 계정 열거 방지와 비밀번호 정책은 반드시 위 Firebase 설정에서 적용해야 합니다.
 
-이 사이트는 Firebase CDN 모듈을 브라우저에서 직접 불러옵니다. Google 로그인 팝업이 차단되면 브라우저에서 팝업을 허용해야 합니다. 기존 이메일·비밀번호 회원은 **먼저 기존 계정으로 로그인 → 개인 설정 → Google 계정 연동** 순서로 진행합니다. 이렇게 연동하면 UID가 유지되어 게시글·프로필·관리자 권한이 그대로 남습니다. 같은 이메일이라는 이유만으로 서로 다른 UID의 계정을 자동 병합하지는 않습니다.
+Firestore의 `posts`, `comments`, `chatMessages`, `chatPresence`는 공개 읽기 구조입니다. 화면에 익명으로 보이는 글·채팅도 문서 안의 작성자 UID를 읽을 수 있으므로 **완전한 신원 비공개 기능은 아닙니다**. 완전한 익명이 필요하면 작성자 매핑을 비공개 백엔드로 분리해야 합니다.
+
+이 사이트는 Firebase CDN 모듈을 브라우저에서 직접 불러옵니다. Google 로그인 팝업이 차단되면 브라우저에서 팝업을 허용해야 합니다. 처음 방문한 사용자는 **Google 계정만 선택해도 회원가입**할 수 있으며 별도의 사이트 비밀번호는 필요하지 않습니다. 기존 이메일·비밀번호 회원은 **먼저 기존 계정으로 로그인 → 개인 설정 → Google 계정 연동** 순서로 진행합니다. 이렇게 연동하면 UID가 유지되어 게시글·프로필·관리자 권한이 그대로 남습니다. 같은 이메일이라는 이유만으로 서로 다른 UID의 계정을 자동 병합하지는 않습니다.
 
 연동 화면에 오류 코드가 표시되면 다음을 확인하세요.
 
