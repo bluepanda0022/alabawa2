@@ -7,6 +7,17 @@
 5. **Firestore Database**를 Standard, `(default)`, 프로덕션 모드로 생성합니다.
 6. Firestore의 **Rules** 탭에서 프로젝트에서 정한 규칙을 게시합니다.
 
+### Google 로그인에서 `400: redirect_uri_mismatch`가 나올 때
+
+현재 웹 앱의 `authDomain`은 `alabwa.xyz`입니다. Cloudflare Worker가 `/__/auth/*`를 Firebase 로그인 도우미로 전달하므로, Google OAuth 클라이언트에도 **정확히** `https://alabwa.xyz/__/auth/handler`를 승인된 리디렉션 URI로 등록해야 합니다. 이 주소는 브라우저에서 직접 열어 테스트하는 페이지가 아닙니다.
+
+1. [Firebase Console](https://console.firebase.google.com/)에서 `alabwa-5de9d` 프로젝트 → **Authentication → 로그인 방법 → Google**을 열고 **웹 클라이언트 ID**를 확인합니다. Google 제공업체가 켜져 있어야 합니다.
+2. 같은 프로젝트의 [Google Cloud Console → Google Auth Platform → 클라이언트](https://console.cloud.google.com/auth/clients)에서 해당 ID와 일치하는 **웹 애플리케이션** OAuth 클라이언트를 엽니다. 메뉴가 다르게 보이면 **API 및 서비스 → 사용자 인증 정보 → OAuth 2.0 클라이언트 ID**에서 찾습니다.
+3. **승인된 리디렉션 URI**에 `https://alabwa.xyz/__/auth/handler`를 **추가**하고 저장합니다. 기존의 `https://alabwa-5de9d.firebaseapp.com/__/auth/handler`는 삭제하지 않습니다. 경로 끝의 `/__/auth/handler`와 `https`까지 일치해야 합니다.
+4. Firebase **Authentication → 설정 → 승인된 도메인**에 `alabwa.xyz`가 있는지도 확인합니다. 설정이 반영된 뒤 `https://alabwa.xyz`에서 Google 로그인을 다시 시도합니다. OAuth 클라이언트 설정 반영에는 몇 분에서 몇 시간이 걸릴 수 있습니다.
+
+이 변경은 Google Cloud의 OAuth 설정에서 해야 하므로 사이트 코드를 다시 배포할 필요는 없습니다. 다른 오류 코드가 표시되면 그 코드에 맞춰 원인을 확인해야 합니다.
+
 커뮤니티·공지·급식·시간표·익명 채팅을 사용하려면 [firestore.rules](firestore.rules) 파일 전체를 Firestore **Rules** 탭에 붙여넣고 **Publish**합니다. 아래는 같은 규칙입니다.
 
 ```js
