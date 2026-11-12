@@ -4,17 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ALABWA | 학교 공지·급식·시간표·대학 학과 정보</title>
-    <meta name="description" content="ALABWA에서 학교 공지, 급식·시간표와 대학·학과 정보를 살펴보고 커뮤니티에서 소통하세요.">
+    <meta name="description" content="ALABWA에서 학교 내 공지, 급식·시간표와 대학·학과 정보를 살펴보고 커뮤니티에서 소통하세요.">
     <link rel="canonical" href="https://alabwa.xyz/">
-    <meta property="og:site_name" content="ALABWA">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "ALABWA",
-        "url": "https://alabwa.xyz/"
-    }
-    </script>
     <link rel="stylesheet" href="style.css?v=20261028-google-link">
     <meta name="google-site-verification" content="9dKmldar4OelAQXRZkT3dQSJlL4dqGHOoZlQ5aeSsl0" />
 </head>
@@ -52,7 +43,7 @@
         </section>
 
         <section class="dashboard-container" aria-labelledby="dashboard-title">
-            <h1 id="dashboard-title" class="visually-hidden">ALABWA 학교 및 대입 정보</h1>
+            <h1 id="dashboard-title" class="visually-hidden">학교 및 대입 정보</h1>
             <div class="portal-layout">
             <div class="card-section">
                 <article class="info-card school-card">
@@ -108,19 +99,20 @@
     <div class="login-overlay" id="loginModal" aria-hidden="true">
         <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
             <button id="loginClose" type="button" class="close-button" aria-label="로그인 창 닫기">×</button>
-            <h2 id="loginTitle">로그인</h2><p id="authDescription">이메일 또는 Google 계정으로 로그인하세요.</p>
+            <h2 id="loginTitle">로그인</h2><p id="authDescription">ALABWA에 로그인해보세요.</p>
             <form id="loginForm">
                 <label class="signup-only">이름<input id="displayName" autocomplete="name"></label>
                 <label>이메일<input id="loginId" type="email" autocomplete="email" required></label>
                 <label>비밀번호<input id="loginPassword" type="password" autocomplete="current-password" required></label>
                 <label class="signup-only">비밀번호 확인<input id="passwordConfirm" type="password" autocomplete="new-password"></label>
+                <label class="signup-only consent-field"><input id="termsConsent" type="checkbox"><span><a href="terms.html" target="_blank">이용약관</a>에 동의합니다.</span></label>
+                <label class="signup-only consent-field"><input id="privacyConsent" type="checkbox"><span><a href="privacy.html" target="_blank">개인정보 수집·이용</a>에 동의합니다.</span></label>
                 <p class="auth-message" id="authMessage" aria-live="polite"></p>
                 <button type="submit" id="authSubmit">로그인</button>
             </form>
-            <div class="google-auth-section"><span class="auth-divider">또는</span><button class="google-auth-button" id="googleLoginButton" type="button"><span class="google-mark" aria-hidden="true">G</span><span id="googleAuthButtonText">Google로 로그인</span></button><small id="googleAuthHint">기존 이메일 계정에 Google을 연결하려면 먼저 이메일로 로그인한 뒤 개인 설정을 이용하세요.</small></div>
-            <button class="auth-toggle" id="authToggle" type="button">계정이 없으신가요? 회원가입</button>
+            <div class="google-auth-section"><span class="auth-divider">또는</span><button class="google-auth-button" id="googleLoginButton" type="button"><span class="google-mark" aria-hidden="true">G</span>Google로 로그인</button><label class="google-consent"><input id="googleConsent" type="checkbox"> <span>Google 로그인·가입 시 <a href="terms.html" target="_blank">이용약관</a>과 <a href="privacy.html" target="_blank">개인정보 처리방침</a>에 동의합니다.</span></label><small>기존 회원은 이메일로 로그인한 뒤 개인 설정에서 Google 계정을 연동해주세요.</small></div>
+            <button class="auth-toggle" id="authToggle" type="button">회원가입</button>
             <button class="auth-reset" id="passwordReset" type="button">비밀번호를 잊으셨나요?</button>
-            <p class="auth-policy-links"><a href="terms.html" target="_blank" rel="noopener noreferrer">이용약관</a><span aria-hidden="true">·</span><a href="privacy.html" target="_blank" rel="noopener noreferrer">개인정보 처리방침</a></p>
         </section>
     </div>
     <div class="login-overlay" id="accountModal" aria-hidden="true">

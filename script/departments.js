@@ -52,6 +52,13 @@ const detail = document.getElementById("departmentDetail");
 const incompleteNotice = document.getElementById("departmentIncompleteNotice");
 document.getElementById("departmentIncompleteClose").addEventListener("click", () => incompleteNotice.close());
 document.getElementById("departmentIncompleteConfirm").addEventListener("click", () => incompleteNotice.close());
+document.getElementById("departmentIncompleteCheckbox").addEventListener("change", (event) => {
+  if (event.target.checked) {
+    localStorage.setItem("departmentIncompleteNoticeDismissed", "true");
+  } else {
+    localStorage.removeItem("departmentIncompleteNoticeDismissed");
+  }
+});
 incompleteNotice.showModal();
 const universityWebsiteLink = document.createElement("a");
 universityWebsiteLink.className = "department-official-link";
