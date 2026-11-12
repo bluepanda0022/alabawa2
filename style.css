@@ -756,10 +756,13 @@ body[data-ui="portal"] .advertisement-slot { border-radius:5px; }
 .department-official-link { grid-column:1 / -1; min-height:44px; display:grid; place-items:center; border:1px solid #ccd7e9; border-radius:7px; background:#f5f8fd; color:var(--blue-deep); font-size:12px; font-weight:800; text-decoration:none; }
 .department-official-link:hover { background:#e9f0fb; }
 .department-official-link:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
-.department-incomplete-dialog { width:min(470px,calc(100% - 32px)); }
+.department-incomplete-dialog { position:fixed; inset:50% auto auto 50%; width:min(470px,calc(100% - 32px)); max-height:calc(100dvh - 32px); margin:0; overflow-y:auto; transform:translate(-50%,-50%); }
 .department-incomplete-dialog h2 { padding-right:24px; font-size:22px; line-height:1.35; }
 .department-incomplete-dialog>p { margin-top:16px; color:#59677e; font-size:13px; line-height:1.75; }
-.department-incomplete-confirm { width:100%; min-height:46px; margin-top:25px; border-radius:7px; background:var(--blue); color:#fff; font-size:13px; font-weight:800; }
+.department-incomplete-checkbox { display:flex; align-items:center; gap:9px; width:max-content; max-width:100%; margin-top:22px; color:#65738a; font-size:12px; cursor:pointer; user-select:none; }
+.department-incomplete-checkbox input { width:17px; height:17px; flex:0 0 auto; margin:0; accent-color:var(--blue); cursor:pointer; }
+.department-incomplete-checkbox span { line-height:1.4; }
+.department-incomplete-confirm { width:100%; min-height:46px; margin-top:14px; border-radius:7px; background:var(--blue); color:#fff; font-size:13px; font-weight:800; }
 .department-incomplete-confirm:hover { background:var(--blue-deep); }
 .department-incomplete-confirm:focus-visible { outline:2px solid var(--blue-deep); outline-offset:2px; }
 

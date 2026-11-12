@@ -50,16 +50,41 @@ const activeSchool = document.getElementById("departmentActiveSchool");
 const moreButton = document.getElementById("departmentMore");
 const detail = document.getElementById("departmentDetail");
 const incompleteNotice = document.getElementById("departmentIncompleteNotice");
-document.getElementById("departmentIncompleteClose").addEventListener("click", () => incompleteNotice.close());
-document.getElementById("departmentIncompleteConfirm").addEventListener("click", () => incompleteNotice.close());
-document.getElementById("departmentIncompleteCheckbox").addEventListener("change", (event) => {
-  if (event.target.checked) {
-    localStorage.setItem("departmentIncompleteNoticeDismissed", "true");
-  } else {
+const incompleteCheckbox = document.getElementById("departmentIncompleteCheckbox");
+const incompleteNoticeStorageKey = "departmentIncompleteNoticeDismissedUntil";
+
+function nextLocalMidnight() {
+  const midnight = new Date();
+  midnight.setHours(24, 0, 0, 0);
+  return midnight.getTime();
+}
+
+function noticeDismissedToday() {
+  try {
+    const dismissedUntil = Number(localStorage.getItem(incompleteNoticeStorageKey));
+    if (Number.isFinite(dismissedUntil) && dismissedUntil > Date.now()) return true;
+    localStorage.removeItem(incompleteNoticeStorageKey);
     localStorage.removeItem("departmentIncompleteNoticeDismissed");
-  }
-});
-incompleteNotice.showModal();
+  } catch {}
+  return false;
+}
+
+function saveNoticePreference() {
+  try {
+    if (incompleteCheckbox.checked) localStorage.setItem(incompleteNoticeStorageKey, String(nextLocalMidnight()));
+    else localStorage.removeItem(incompleteNoticeStorageKey);
+  } catch {}
+}
+
+function closeIncompleteNotice() {
+  saveNoticePreference();
+  incompleteNotice.close();
+}
+
+document.getElementById("departmentIncompleteClose").addEventListener("click", closeIncompleteNotice);
+document.getElementById("departmentIncompleteConfirm").addEventListener("click", closeIncompleteNotice);
+incompleteNotice.addEventListener("close", saveNoticePreference);
+if (!noticeDismissedToday()) incompleteNotice.showModal();
 const universityWebsiteLink = document.createElement("a");
 universityWebsiteLink.className = "department-official-link";
 universityWebsiteLink.target = "_blank";
